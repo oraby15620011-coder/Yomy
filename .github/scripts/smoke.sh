@@ -35,4 +35,6 @@ timeout 60 adb logcat -d > $OUT/logcat.txt || cp $OUT/logcat-live.txt $OUT/logca
 if grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG|ANR in $PKG" $OUT/logcat.txt; then bad "crash or ANR in logcat"; else ok "no crash or ANR in logcat"; fi
 grep -iE "Capacitor|chromium.*(Uncaught|error)" $OUT/logcat.txt | grep -iE "error|uncaught" | head -20 > $OUT/js-errors.txt || true
 if [ -s $OUT/js-errors.txt ]; then echo "info JS/Capacitor errors (see js-errors.txt):"; cat $OUT/js-errors.txt; else ok "no JS errors logged"; fi
+echo "---- app log lines (last 40) ----"
+grep -iE "nazem|Capacitor|chromium|AndroidRuntime|WebView" $OUT/logcat-live.txt | grep -v CronetUrlRequest | tail -40
 exit $fail
