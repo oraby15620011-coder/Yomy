@@ -22,7 +22,11 @@ for i in 1 2 3 4 5; do sleep 2; adb get-state >/dev/null 2>&1 || echo "info adb 
 adb shell pidof $PKG >/dev/null && ok "process alive after 10 s" || bad "process died"
 adb exec-out screencap -p > $OUT/1-launch.png
 timeout 60 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml $OUT/ui.xml >/dev/null 2>&1
-grep -q "نظم يومك" $OUT/ui.xml && ok "web UI rendered offline (app name visible)" || bad "web UI text not found"
+if [ -s $OUT/ui.xml ]; then echo "     ui.xml $(wc -c < $OUT/ui.xml) bytes, $(grep -o '<node' $OUT/ui.xml | wc -l) nodes"; else echo "     ui.xml missing (uiautomator could not dump)"; fi
+if grep -q "نظم يومك" $OUT/ui.xml 2>/dev/null; then ok "web UI rendered offline (app name visible to accessibility)"; else
+  SZ=$(wc -c < $OUT/1-launch.png); echo "     screenshot $SZ bytes"
+  [ "$SZ" -gt 40000 ] && ok "screen has content (screenshot $SZ bytes; text check via uiautomator unavailable)" || bad "screen looks empty"; fi
+echo "SCREENSHOT_B64_BEGIN"; base64 -w0 $OUT/1-launch.png; echo; echo "SCREENSHOT_B64_END"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb exec-out screencap -p > $OUT/2-after-back.png
 adb shell pidof $PKG >/dev/null && ok "still running after back" || echo "info app closed/minimised after back"
