@@ -75,3 +75,60 @@ jobs:
         with:
           name: nazem-yomak-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
+
+  # Real release build (minified, signed) installed and launched on an Android emulator.
+  # When the signing secrets are missing, a throwaway key made in this job signs it (test only, never uploaded).
+  release-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run sync
+      - name: Release APK
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.NAZEM_KEYSTORE_B64 }}
+          SEC_STORE_PW: ${{ secrets.NAZEM_KEYSTORE_PASSWORD }}
+          SEC_ALIAS: ${{ secrets.NAZEM_KEY_ALIAS }}
+          SEC_KEY_PW: ${{ secrets.NAZEM_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/k.jks"
+            export NAZEM_KEYSTORE_PASSWORD="$SEC_STORE_PW" NAZEM_KEY_ALIAS="$SEC_ALIAS" NAZEM_KEY_PASSWORD="$SEC_KEY_PW"
+          else
+            PW=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/k.jks" -alias test -keyalg RSA -keysize 2048 -validity 1 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=CI test" -noprompt
+            export NAZEM_KEYSTORE_PASSWORD="$PW" NAZEM_KEY_ALIAS=test NAZEM_KEY_PASSWORD="$PW"
+          fi
+          export NAZEM_KEYSTORE_FILE="$RUNNER_TEMP/k.jks"
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/k.jks"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Smoke test on emulator (API 35)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-smoke-test
+          path: smoke/

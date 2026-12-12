@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) icon for Android 13+. Only alpha counts, so the check is cut out of the badge (evenOdd). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:fillColor="#00000000"
+        android:pathData="M52,37a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M52,57V45.5M52,57L60.5,62.5" />
+    <path android:fillColor="#FFFFFF" android:pathData="M52,54a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M68,31a9,9 0,1 1,0 18a9,9 0,1 1,0 -18z M63.01,41.19 L66.84,45.02 L73.22,38.15 L71.18,36.25 L66.76,40.98 L64.99,39.21Z" />
+</vector>

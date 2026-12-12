@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Master drawing of the app icon, in the 108-unit adaptive-icon grid. The Android vectors
+       (ic_launcher_bg / ic_launcher_fg / ic_launcher_mono / splash) use exactly these shapes.
+       Visible area on a launcher: the inner 72 units (18..90). Safe circle: radius 33 around 54,54. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset=".55" stop-color="#7C3AED"/><stop offset="1" stop-color="#A855F7"/></linearGradient></defs>
+  <rect width="108" height="108" fill="url(#g)"/>
+  <circle cx="30" cy="26" r="34" fill="#fff" fill-opacity=".08"/>
+  <circle cx="52" cy="57" r="20" fill="none" stroke="#fff" stroke-width="5.5"/>
+  <path d="M52 57V45.5M52 57l8.5 5.5" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="52" cy="57" r="3" fill="#fff"/>
+  <circle cx="68" cy="40" r="9" fill="#F59E0B"/>
+  <path d="M64 40.2l2.8 2.8 5.4-5.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

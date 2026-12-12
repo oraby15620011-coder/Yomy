@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Clock mark from the in-app logo, kept inside the 66dp adaptive-icon safe zone. -->
+<!-- Adaptive icon foreground: the clock with the amber "done" badge, same mark as the PWA icon.
+     Everything stays inside the 66dp safe circle (farthest point 28.8dp from the centre). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:fillColor="#00000000"
-        android:pathData="M54,30.5a23.5,23.5 0,1 1,0 47a23.5,23.5 0,1 1,0 -47z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
-        android:pathData="M54,41.5V54l8.5,5.5" />
+        android:pathData="M52,37a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M52,57V45.5" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M52,57L60.5,62.5" />
+    <path android:fillColor="#FFFFFF" android:pathData="M52,54a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+    <path android:fillColor="#FFF59E0B" android:pathData="M68,31a9,9 0,1 1,0 18a9,9 0,1 1,0 -18z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M64,40.2l2.8,2.8l5.4,-5.8" />
 </vector>

@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deep indigo to electric purple, the app's identity gradient. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#3730A3" android:centerColor="#6D3FE6" android:endColor="#A855F7" android:type="linear" />
-</shape>
+<!-- Adaptive icon background: deep indigo to electric purple, with the soft light circle from the app icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108">
+                <item android:offset="0" android:color="#FF4F46E5" />
+                <item android:offset="0.55" android:color="#FF7C3AED" />
+                <item android:offset="1" android:color="#FFA855F7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#14FFFFFF" android:pathData="M30,-8a34,34 0,1 1,0 68a34,34 0,1 1,0 -68z" />
+</vector>

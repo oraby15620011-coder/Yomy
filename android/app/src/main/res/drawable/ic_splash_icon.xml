@@ -1,10 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash icon: gradient circle with the clock, sized for the 240dp splash icon area (inner 160dp shown). -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:width="108dp" android:height="108dp" android:gravity="center">
-        <shape android:shape="oval">
-            <gradient android:angle="315" android:startColor="#4F46E5" android:endColor="#A855F7" />
-        </shape>
-    </item>
-    <item android:width="108dp" android:height="108dp" android:gravity="center" android:drawable="@drawable/ic_launcher_fg" />
-</layer-list>
+<!-- Static splash icon for Android 8 to 11 (same drawing as ic_splash_animated, badge shown). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="288dp" android:height="288dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,20a34,34 0,1 1,0 68a34,34 0,1 1,0 -68z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="20" android:startY="20" android:endX="88" android:endY="88">
+                <item android:offset="0" android:color="#FF4F46E5" />
+                <item android:offset="0.55" android:color="#FF7C3AED" />
+                <item android:offset="1" android:color="#FFA855F7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:translateX="5.4" android:translateY="5.4" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:fillColor="#00000000"
+            android:pathData="M52,37a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="#00000000"
+            android:pathData="M52,57L60.5,62.5" />
+        <group android:name="minute" android:pivotX="52" android:pivotY="57">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="#00000000"
+                android:pathData="M52,57V45.5" />
+        </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M52,54a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+        <group android:name="badge" android:pivotX="68" android:pivotY="40">
+            <path android:fillColor="#FFF59E0B" android:pathData="M68,31a9,9 0,1 1,0 18a9,9 0,1 1,0 -18z" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
+                android:pathData="M64,40.2l2.8,2.8l5.4,-5.8" />
+        </group>
+    </group>
+</vector>
