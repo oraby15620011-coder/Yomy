@@ -863,6 +863,38 @@ p.empty{font-size:.84rem;color:var(--muted);text-align:center;padding:22px 8px;b
 .shield .shapps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:34ch}
 .shield .shapps span{font-size:.82rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:5px 12px;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.5)}
 .shield .peek{font-size:.8rem;opacity:.7;max-width:34ch;margin:0}
+/* ---- Premium page (phase 12) */
+.phero{background:linear-gradient(135deg,var(--accent) 0%,#7C3AED 60%,#A855F7 100%);color:#fff;border:0}
+.phero h2{font-family:var(--display);font-size:1.25rem;line-height:1.5;margin:8px 0 4px}
+.phero .hint{color:#ffffffd9;margin:0;line-height:1.8}
+.pbadge{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;background:#ffffff26;border-radius:999px;padding:4px 12px}
+.pbadge i{width:8px;height:8px;border-radius:50%;background:#F59E0B}
+.pchip{font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pchip.ok{background:#16a34a22;color:#16a34a}.pchip.warn{background:#f59e0b26;color:#b45309}.pchip.bad{background:#ef444422;color:#dc2626}
+[data-theme="dark"] .pchip.warn{color:#fbbf24}[data-theme="dark"] .pchip.ok{color:#4ade80}[data-theme="dark"] .pchip.bad{color:#f87171}
+#pStatT{margin:0 0 10px;line-height:1.8;font-size:.92rem}
+.pplan{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:var(--r-md);padding:12px 14px;margin-bottom:10px;width:100%;box-sizing:border-box;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.pplan[aria-checked=true]{border-color:var(--accent);background:var(--accent-soft)}
+.pplan b{display:block;font-family:var(--display)}.pplan small{color:var(--muted);font-size:.8rem}.pplan .pp{margin-inline-start:auto;font-weight:700;white-space:nowrap}
+.pplan .ptag{font-size:.7rem;font-weight:700;color:#fff;background:#F59E0B;border-radius:999px;padding:2px 8px;margin-inline-start:6px}
+.ptable{width:100%;border-collapse:collapse;font-size:.88rem}
+.ptable th{font-family:var(--display);font-weight:600;color:var(--muted);font-size:.8rem;padding:6px 4px;text-align:center}
+.ptable th:first-child{text-align:start}
+.ptable td{padding:9px 4px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+.ptable td:first-child{text-align:start;line-height:1.5}
+.ptable .y{color:#16a34a;font-weight:700}[data-theme="dark"] .ptable .y{color:#4ade80}
+.ptable .n{color:var(--muted)}
+.ptable .soon{font-size:.72rem;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ptable tr.sep td{font-family:var(--display);font-weight:600;color:var(--muted);font-size:.8rem;padding-top:14px;border-top:0}
+.pfaq details{border-top:1px solid var(--line);padding:10px 0}.pfaq details:first-child{border-top:0}
+.pfaq summary{cursor:pointer;font-weight:600;list-style:none}.pfaq summary::-webkit-details-marker{display:none}
+.pfaq summary::before{content:'+';display:inline-block;width:1.2em;color:var(--accent);font-weight:700}
+.pfaq details[open] summary::before{content:'–'}
+.pfaq p{margin:6px 0 0;color:var(--muted);font-size:.88rem;line-height:1.8}
+.perr{background:#ef444418;border:1px solid #ef444455;border-radius:12px;padding:10px 12px;font-size:.88rem;line-height:1.7;margin:0 0 10px}
+.pnote{background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:.88rem;line-height:1.8;margin:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pchip.warn{color:#fbbf24}:root:not([data-theme="light"]) .pchip.ok{color:#4ade80}:root:not([data-theme="light"]) .pchip.bad{color:#f87171}}
+@media (prefers-color-scheme:dark){.ptable .y{color:#16a34a;font-weight:700}:root:not([data-theme="light"]) .ptable .y{color:#4ade80}}
 </style>
 </head><body>
 
@@ -1055,6 +1087,37 @@ p.empty{font-size:.84rem;color:var(--muted);text-align:center;padding:22px 8px;b
     <section class="card2" style="--i:13" aria-labelledby="stSinceT"><div class="ctitle"><h3 id="stSinceT">البيانات دي متسجلة من إمتى</h3></div><ul class="since" id="stSince"></ul>
       <p class="hint">التطبيق قبل كده كان بيحفظ علامات النهارده بس، فالأيام اللي قبل بداية التسجيل مش موجودة ومش بنخمّنها.</p></section>
   </main>
+  <main class="view" id="view-prem" data-view="prem" hidden>
+    <div class="sechead achhead" style="--i:0"><button class="iconbtn" type="button" data-go="today" aria-label="رجوع للنهارده">›</button><h3>نظم يومك Premium</h3></div>
+    <section class="card2 phero" style="--i:1">
+      <span class="pbadge"><i aria-hidden="true"></i>Premium</span>
+      <h2>كل اللي بتستخدمه النهارده هيفضل مجاني</h2>
+      <p class="hint">Premium هيضيف أدوات زيادة لو عايز تقارير أعمق وتخصيص أكتر. مفيش إعلانات في أي نسخة، وبياناتك هتفضل على موبايلك.</p>
+    </section>
+    <section class="card2" id="pStatus" style="--i:2" aria-labelledby="pStatH">
+      <div class="ctitle"><h3 id="pStatH">حالة الاشتراك</h3><span class="pchip" id="pChip"></span></div>
+      <p id="pStatT" role="status"></p>
+      <div class="row2" id="pStatBtns"></div>
+    </section>
+    <section class="card2" id="pPlans" style="--i:3" aria-labelledby="pPlansH">
+      <div class="ctitle"><h3 id="pPlansH">الخطط</h3></div>
+      <div id="pErr" class="perr" role="alert" hidden></div>
+      <div id="pPlanList" role="radiogroup" aria-labelledby="pPlansH"></div>
+      <div class="row2" id="pBuyRow" hidden><button class="btn" type="button" id="pBuy">اشترك</button></div>
+      <p class="pnote" id="pPlanNote"></p>
+    </section>
+    <section class="card2" style="--i:4" aria-labelledby="pCmpH">
+      <div class="ctitle"><h3 id="pCmpH">المجاني وPremium</h3></div>
+      <table class="ptable" id="pTable"><thead><tr><th scope="col">الميزة</th><th scope="col">مجاني</th><th scope="col">Premium</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section class="card2 pfaq" style="--i:5" aria-labelledby="pFaqH">
+      <div class="ctitle"><h3 id="pFaqH">أسئلة</h3></div>
+      <details><summary>هل حاجة من اللي بستخدمها هتبقى بفلوس؟</summary><p>لأ. الجدول والمهام والمنبه والتركيز والأنشطة والإحصائيات والإنجازات والصحة الرقمية والنسخ الاحتياطي، كلهم هيفضلوا مجانًا. Premium بيضيف حاجات جديدة بس.</p></details>
+      <details><summary>الدفع بيتم إزاي؟</summary><p>من Google Play بس، جوه تطبيق Android. التطبيق مش بيشوف ولا بيحفظ بيانات الكارت أو الدفع، وبيعرف بس إذا كان Premium مفعّل ولا لأ.</p></details>
+      <details><summary>لو غيّرت الموبايل؟</summary><p>اشتراكك مربوط بحساب Google. افتح التطبيق على الموبايل الجديد بنفس الحساب ودوس «استرجاع المشتريات». بياناتك نفسها بتتنقل بالنسخة الاحتياطية.</p></details>
+      <details><summary>ألغي إزاي؟</summary><p>من Google Play ← الدفع والاشتراكات ← الاشتراكات، أو من زرار «إدارة الاشتراك» هنا. Premium بيفضل شغال لحد آخر المدة اللي دفعتها.</p></details>
+    </section>
+  </main>
   <main class="view" id="view-well" data-view="well" hidden>
     <div class="sechead achhead" style="--i:0"><button class="iconbtn" type="button" data-go="today" aria-label="رجوع للنهارده">›</button><h3>الصحة الرقمية</h3></div>
 
@@ -1181,6 +1244,10 @@ p.empty{font-size:.84rem;color:var(--muted);text-align:center;padding:22px 8px;b
   <div class="group">
     <button class="linkrow" type="button" id="openBackup"><span class="li"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg></span><span>النسخ الاحتياطي والبيانات<small>انقل بياناتك أو احميها بملف</small></span></button>
     <button class="linkrow" type="button" id="openLimits2"><span class="li"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 9 6 9 9s-9 4-9 9M16.5 3c0 5-9 6-9 9s9 4 9 9"/></svg></span><span>الصحة الرقمية<small>وقت الشاشة والليمت وFocus Shield</small></span></button>
+  </div>
+  <div class="glabel">Premium</div>
+  <div class="group">
+    <button class="linkrow" type="button" id="openPrem"><span class="li"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span><span>نظم يومك Premium<small id="premRowT"></small></span></button>
   </div>
   <div class="glabel">المساعدة</div>
   <div class="group">
@@ -1489,7 +1556,7 @@ const LS={get(k,d){let v;try{v=localStorage.getItem('yb_'+k)}catch(e){return d}i
           set(k,v){try{localStorage.setItem('yb_'+k,JSON.stringify(v));return true}catch(e){
             if(!LS.warned){LS.warned=true;setTimeout(()=>toast('مش قادر أحفظ التعديلات على الموبايل. نزّل نسخة احتياطية من الإعدادات.'),0)}return false}}};
 // Phase 8: a first run is a browser with no yb_ key at all, checked before this script writes anything.
-var onbReady=false,wellReady=false;
+var onbReady=false,wellReady=false,premReady=false;
 // Android app (Capacitor): CAPX is the Capacitor runtime only when running inside the Android app; null in browsers and the PWA.
 const CAPX=(()=>{try{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='android'&&c.registerPlugin?c:null}catch(e){return null}})();
 const NAT={};if(CAPX)for(const n of ['NazemWellbeing','LocalNotifications','App','Filesystem','Share']){try{NAT[n]=CAPX.registerPlugin(n)}catch(e){}}
@@ -1665,6 +1732,7 @@ function showView(v,anim){
   if(v==='lib'&&FCready){renderLib();loadBgm()}
   if(v==='well'&&typeof renderWell==='function'&&wellReady){renderWell();if(CAPX&&typeof natSyncUsage==='function')natSyncUsage(false)}
   for(const t of document.querySelectorAll('.tab[data-go=focus]'))if(v==='lib')t.setAttribute('aria-current','page');
+  if(v==='prem'&&premReady)renderPrem();
   if(onbReady)onbTip(v);
   if(v==='plan'){const c=document.querySelector('.block.current');if(c&&anim)setTimeout(()=>c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}),120)}
 }
@@ -1917,7 +1985,7 @@ const BK_NAMES={yb_usage:'استخدام التطبيقات',yb_shieldLog:'جل�
 function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16).padStart(8,'0')}
 const bakSum=d=>fnv(Object.keys(d).sort().map(k=>k+'\u0000'+d[k]).join('\u0001'));
 function backupData(){const d={};for(const k in BK){const v=localStorage.getItem(k);if(v!==null)d[k]=v}return d}
-function snapshot(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('yb_')&&!['yb_backup','yb_autoSnap','yb_bakCfg'].includes(k))data[k]=localStorage.getItem(k)}return data}
+function snapshot(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('yb_')&&!['yb_backup','yb_autoSnap','yb_bakCfg','yb_prem'].includes(k))data[k]=localStorage.getItem(k)}return data}
 const BC=Object.assign({last:null,bytes:0,remind:7,snooze:0},(v=>isObj(v)?v:{})(LS.get('bakCfg',{})));const saveBC=()=>LS.set('bakCfg',BC);
 const kb=n=>n<1024?nf.format(n)+' بايت':nf.format(Math.max(1,Math.round(n/1024)))+' كيلوبايت';
 // Throws an Arabic message when the file can't be used. Returns {data, info} with the migrated data map.
@@ -3228,6 +3296,107 @@ if(CAPX){
   $('#wNatWb').onclick=async()=>{try{await NW.openDigitalWellbeing()}catch(e){}};
 }
 wellReady=true;if(view==='well')renderWell();
+// ---- Premium (phase 12)
+// Purchases happen only through Google Play Billing inside the Android app, through a native plugin named
+// NazemBilling that is NOT built yet: it needs the products set up in Play Console and real purchase tests first.
+// Until it exists nothing can be bought here, nothing is unlocked locally, and no price is shown.
+// No premium-only feature exists yet: every current feature stays free. Nothing here ever opens on its own
+// (no pop-ups, nothing during focus or activities); the page is reached only from Settings.
+const PREM_ID={sub:'nazem_premium',life:'nazem_premium_lifetime'};
+const PREM_FREE=['الجدول بالساعة والمهام','المنبه والإشعارات','جلسات التركيز','الأنشطة ومكتبة الأنشطة','الإحصائيات: يوم وأسبوع وشهر','النقاط والمستويات والإنجازات','الصحة الرقمية والليمت وFocus Shield','الثيمات والخلفيات الحالية','النسخ الاحتياطي في ملف','من غير إعلانات'];
+const PREM_PLUS=['تقارير شهرية وسنوية ومقارنة الشهور','تصدير التقارير PDF وCSV','ثيمات وخلفيات جديدة','أنواع أنشطة من عندك (اسم ولون وأيقونة)','أكتر من جدول (دراسة، إجازة، رمضان) يتبدّل حسب اليوم','ودجت على الشاشة الرئيسية','مزامنة بين أجهزتك (لو اتعملت، وبموافقتك)'];
+const PREM_PLAN={monthly:'شهري',yearly:'سنوي',lifetime:'مدى الحياة'};
+const PREM_ERR={
+  BILLING_UNAVAILABLE:'Google Play مش متاح على الموبايل ده، أو مفيش حساب Google متسجّل فيه.',
+  SERVICE_UNAVAILABLE:'مش قادرين نوصل لـ Google Play دلوقتي. اتأكد من النت وجرّب تاني.',
+  NETWORK_ERROR:'مفيش نت. الدفع محتاج اتصال، وكل حاجة تانية في التطبيق شغالة عادي.',
+  SERVICE_DISCONNECTED:'الاتصال بـ Google Play اتقطع. جرّب تاني.',
+  ITEM_UNAVAILABLE:'الخطة دي مش متاحة في بلدك أو على حسابك دلوقتي.',
+  DEVELOPER_ERROR:'في مشكلة في إعداد الاشتراك من ناحيتنا. محدش اتسحب منه فلوس.',
+  ERROR:'حصل خطأ في الدفع. لو اتسحب منك مبلغ وPremium ما اتفعّلش، دوس «استرجاع المشتريات»، ولو فضلت المشكلة Google Play بيرجّع الفلوس للمشتريات اللي ما اتأكدتش.'};
+const BILL=(()=>{try{return CAPX&&CAPX.isPluginAvailable&&CAPX.isPluginAvailable('NazemBilling')?CAPX.registerPlugin('NazemBilling'):null}catch(e){return null}})();
+// Device-only cache of the last answer from Google Play: {active,state,plan,product,checkedAt}. No purchase token and
+// no payment data. Never exported in a backup and never read in the browser, so it can't be copied in to unlock anything.
+let PMC=objOr(LS.get('prem'),{});
+const PM={mode:!CAPX?'web':(BILL?'loading':'soon'),ent:null,products:[],sel:null,busy:false,err:'',at:0};
+function premActive(){if(!BILL)return false;if(PM.ent)return !!PM.ent.active;return !!(PMC.active&&Date.now()-(+PMC.checkedAt||0)<3*864e5)}
+function isPremium(){return premActive()} // for future premium-only features; nothing calls it yet
+function premSave(e){PMC={active:!!e.active,state:String(e.state||'none'),plan:String(e.plan||''),product:String(e.product||''),checkedAt:Date.now()};LS.set('prem',PMC)}
+const premMsg=c=>PREM_ERR[c]||PREM_ERR.ERROR;
+const premKey=p=>p.id+':'+(p.plan||'');
+async function premLoad(){
+  if(!BILL||PM.busy)return;PM.at=Date.now();
+  try{const r=await BILL.isReady();if(!r||!r.ready){PM.mode='unavailable';return}
+    const [e,p]=await Promise.all([BILL.getEntitlement(),BILL.getProducts()]);
+    PM.ent=e&&typeof e==='object'?e:{active:false,state:'none'};premSave(PM.ent);
+    PM.products=((p&&p.products)||[]).filter(x=>x&&x.id&&x.price&&PREM_PLAN[x.plan]);
+    PM.mode=PM.products.length?'ready':'noproducts';PM.err='';
+    if(!PM.products.some(x=>premKey(x)===PM.sel))PM.sel=PM.products.length?premKey(PM.products.find(x=>x.plan==='yearly')||PM.products[0]):null}
+  catch(e){PM.mode='error';PM.err=premMsg(e&&e.code)}
+  finally{renderPremRow();if(view==='prem')renderPrem()}}
+function premStatus(){
+  const e=PM.ent||{},pl=PREM_PLAN[e.plan]||'';
+  if(PM.mode==='web')return['مش متاح هنا','','Premium هيبقى في تطبيق Android بس، والدفع من Google Play. نسخة الويب دي هتفضل بكل مميزاتها الحالية.'];
+  if(PM.mode==='soon')return['قريبًا','','الاشتراك لسه ما اتفعّلش. لما يتفعّل هيبقى من Google Play بس، ومحدش هيدفع حاجة قبل ما يشوف السعر ويوافق عليه.'];
+  if(PM.mode==='loading')return['بنتأكد…','','بنسأل Google Play عن حالة اشتراكك.'];
+  if(PM.mode==='unavailable')return['مش متاح','bad',PREM_ERR.BILLING_UNAVAILABLE];
+  if(PM.mode==='error')return['مش واضحة','bad',PM.err];
+  switch(e.state){
+    case 'active':return['مفعّل','ok',e.plan==='lifetime'?'Premium مفعّل مدى الحياة. شكرًا إنك بتدعم «نظم يومك».':`Premium مفعّل (${pl})${e.autoRenew===false?'.':'، وبيتجدد تلقائيًا من Google Play.'}`];
+    case 'canceled':return['مفعّل لحد آخر المدة','warn',`لغيت التجديد، وPremium هيفضل شغال لحد آخر المدة اللي دفعتها${e.expiresAt?' ('+new Date(e.expiresAt).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+')':''}.`];
+    case 'grace':return['الدفع متأخر','warn','Google Play ما قدرش يجدّد الاشتراك. Premium لسه شغال كام يوم، حدّث طريقة الدفع في Google Play عشان ما يقفش.'];
+    case 'hold':return['متوقف','bad','Premium متوقف لأن الدفع ما تمّش. حدّث طريقة الدفع من Google Play وهيرجع لوحده.'];
+    case 'paused':return['متوقف مؤقتًا','warn','وقّفت الاشتراك مؤقتًا من Google Play. هيرجع لوحده في الميعاد اللي اخترته.'];
+    case 'pending':return['الدفع بيتأكد','warn','الدفع لسه بيتأكد (زي الدفع بالكاش أو برصيد الموبايل). أول ما Google Play يأكده، Premium هيتفعّل لوحده.'];
+    default:return['مجاني','','إنت على النسخة المجانية، وكل مميزاتها شغالة.']}}
+function renderPremRow(){const t=$('#premRowT');if(!t)return;
+  t.textContent=PM.mode==='web'?'في تطبيق Android لما يتفعّل':PM.mode==='soon'?'قريبًا':premActive()?'مفعّل':PM.ent&&PM.ent.state==='pending'?'الدفع بيتأكد':'نسخة مجانية'}
+function renderPrem(){
+  const [chip,cls,txt]=premStatus(),c=$('#pChip');c.textContent=chip;c.className='pchip'+(cls?' '+cls:'');$('#pStatT').textContent=txt;
+  const e=PM.ent||{},btn=(id,t,plain)=>`<button class="btn${plain?' plain':''}" type="button" id="${id}"${PM.busy?' disabled':''}>${t}</button>`;
+  let b='';
+  if(PM.mode==='unavailable'||PM.mode==='error')b=btn('pRetry','جرّب تاني');
+  else if(PM.mode==='ready'||PM.mode==='noproducts'){
+    if(['active','canceled','grace','hold','paused'].includes(e.state)&&e.plan!=='lifetime')b+=btn('pManage','إدارة الاشتراك');
+    b+=btn('pRestore','استرجاع المشتريات',true)}
+  $('#pStatBtns').innerHTML=b;$('#pStatBtns').hidden=!b;
+  const canBuy=PM.mode==='ready'&&!premActive()&&e.state!=='pending';
+  $('#pPlanList').innerHTML=canBuy?PM.products.map(p=>`<button type="button" class="pplan" role="radio" aria-checked="${premKey(p)===PM.sel}" data-pplan="${esc(premKey(p))}"><span><b>${PREM_PLAN[p.plan]}${p.plan==='yearly'&&p.save?`<span class="ptag">${esc(p.save)}</span>`:''}</b><small>${p.plan==='lifetime'?'دفعة واحدة':p.trial?esc(p.trial):'بيتجدد تلقائيًا، وتلغيه في أي وقت'}</small></span><span class="pp num">${esc(p.price)}</span></button>`).join(''):'';
+  const sel=PM.products.find(p=>premKey(p)===PM.sel);
+  $('#pBuyRow').hidden=!(canBuy&&sel);if(sel){$('#pBuy').textContent=PM.busy?'استنى…':(sel.plan==='lifetime'?'اشتري بـ ':'اشترك بـ ')+sel.price;$('#pBuy').disabled=PM.busy}
+  const pe=$('#pErr');pe.hidden=!(PM.err&&PM.mode!=='error');pe.textContent=PM.err;
+  $('#pPlanNote').textContent=canBuy?'الأسعار جاية من Google Play بعملة بلدك. الدفع والتجديد والإلغاء كلهم من Google Play، والتطبيق مش بيشوف بيانات الدفع.'
+    :PM.mode==='ready'&&premActive()?'إنت مشترك بالفعل.':PM.mode==='noproducts'?'مفيش خطط متاحة على حسابك دلوقتي.':'مفيش أسعار معروضة لأن الاشتراك لسه مش متاح. مفيش أي دفع ممكن من هنا دلوقتي.';
+  $('#pTable tbody').innerHTML=`<tr class="sep"><td colspan="3">موجود ومجاني دلوقتي</td></tr>`+PREM_FREE.map(f=>`<tr><td>${f}</td><td class="y" aria-label="موجود">✓</td><td class="y" aria-label="موجود">✓</td></tr>`).join('')
+    +`<tr class="sep"><td colspan="3">مخطط لـ Premium</td></tr>`+PREM_PLUS.map(f=>`<tr><td>${f}</td><td class="n" aria-label="مش موجود">—</td><td><span class="soon">قريبًا</span></td></tr>`).join('');
+}
+async function premBuy(){
+  const p=PM.products.find(x=>premKey(x)===PM.sel);if(!BILL||!p||PM.busy)return;
+  PM.busy=true;PM.err='';renderPrem();
+  try{const r=await BILL.purchase({id:p.id,plan:p.plan,offerToken:p.offerToken||''})||{};
+    if(r.result==='ok'){PM.ent=r.entitlement||await BILL.getEntitlement();premSave(PM.ent);toast(premActive()?'Premium اتفعّل. شكرًا!':'الدفع تم، وبنستنى تأكيد Google Play.')}
+    else if(r.result==='pending'){PM.ent={active:false,state:'pending',plan:p.plan,product:p.id};premSave(PM.ent);toast('الدفع بيتأكد، وPremium هيتفعّل لوحده أول ما يتأكد.')}
+    else if(r.result==='owned'){PM.busy=false;return premRestore()}
+    else toast('اتلغى، ومفيش أي دفع.')}
+  catch(e){PM.err=premMsg(e&&e.code)}
+  finally{PM.busy=false;renderPremRow();if(view==='prem')renderPrem()}}
+async function premRestore(){
+  if(!BILL||PM.busy)return;PM.busy=true;PM.err='';renderPrem();
+  try{const e=await BILL.restore();PM.ent=e&&typeof e==='object'?e:{active:false,state:'none'};premSave(PM.ent);
+    toast(PM.ent.active?'رجّعنا اشتراكك.':PM.ent.state==='pending'?'لقينا دفع لسه بيتأكد.':'ملقيناش اشتراك على حساب Google ده.')}
+  catch(e){PM.err=premMsg(e&&e.code)}
+  finally{PM.busy=false;renderPremRow();if(view==='prem')renderPrem()}}
+$('#openPrem').onclick=()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();showView('prem',true)};
+$('#view-prem').addEventListener('click',e=>{
+  const pl=e.target.closest('[data-pplan]');if(pl&&!PM.busy){PM.sel=pl.dataset.pplan;PM.err='';renderPrem();return}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='pBuy')premBuy();else if(t.id==='pRestore')premRestore();else if(t.id==='pRetry'){PM.mode='loading';renderPrem();premLoad()}
+  else if(t.id==='pManage')BILL.openManage({id:PMC.product||PREM_ID.sub}).catch(()=>toast('افتح Google Play ← الدفع والاشتراكات ← الاشتراكات'))});
+if(BILL){try{BILL.addListener('entitlementChanged',e=>{if(!e||typeof e!=='object')return;PM.ent=e;premSave(e);renderPremRow();if(view==='prem')renderPrem()})}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-PM.at>60000)premLoad()});
+  premLoad()}
+premReady=true;renderPremRow();if(view==='prem')renderPrem();
+
 
 FCready=true;applyLook();showView(view,false);renderFocusStart();renderFocusView();
 renderAll();
