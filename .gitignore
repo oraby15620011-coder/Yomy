@@ -1,0 +1,9 @@
+node_modules/
+www/
+.DS_Store
+# signing secrets never go in the repository
+keystore.properties
+*.jks
+*.keystore
+*.p12
+android/local.properties

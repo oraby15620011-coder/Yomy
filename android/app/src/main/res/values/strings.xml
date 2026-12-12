@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">نظم يومك</string>
+    <string name="title_activity_main">نظم يومك</string>
+    <string name="package_name">com.nazemyomak.app</string>
+    <string name="custom_url_scheme">com.nazemyomak.app</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: gradient circle with the clock, sized for the 240dp splash icon area (inner 160dp shown). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="108dp" android:height="108dp" android:gravity="center">
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:startColor="#4F46E5" android:endColor="#A855F7" />
+        </shape>
+    </item>
+    <item android:width="108dp" android:height="108dp" android:gravity="center" android:drawable="@drawable/ic_launcher_fg" />
+</layer-list>

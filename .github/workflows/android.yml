@@ -1,0 +1,77 @@
+name: Android build
+
+on:
+  push:
+    branches: [main, android-capacitor]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Copy the web app into Android
+        run: npm run sync
+
+      - name: Debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Lint (report only)
+        working-directory: android
+        run: ./gradlew --no-daemon lintDebug
+        continue-on-error: true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nazem-yomak-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: android/app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+      # Release AAB for Google Play. Signed only when the four secrets exist; the keystore never lives in the repo.
+      - name: Release AAB
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.NAZEM_KEYSTORE_B64 }}
+          NAZEM_KEYSTORE_PASSWORD: ${{ secrets.NAZEM_KEYSTORE_PASSWORD }}
+          NAZEM_KEY_ALIAS: ${{ secrets.NAZEM_KEY_ALIAS }}
+          NAZEM_KEY_PASSWORD: ${{ secrets.NAZEM_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export NAZEM_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            echo "Signing the release bundle."
+          else
+            echo "No signing secrets: building an UNSIGNED bundle (not uploadable to Play)."
+          fi
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nazem-yomak-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab

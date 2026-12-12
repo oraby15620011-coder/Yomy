@@ -1,0 +1,9 @@
+{
+  "backgrounds": [
+    {"id": "study-rainy-desk", "type": "study", "file": "study/rainy-desk.webp", "thumb": "study/rainy-desk-thumb.webp", "title": "مكتب ومطر بالليل"},
+    {"id": "work-rainy-desk", "type": "work", "file": "study/rainy-desk.webp", "thumb": "study/rainy-desk-thumb.webp", "title": "مكتب ومطر بالليل"},
+    {"id": "reading-rainy-nook", "type": "reading", "file": "reading/rainy-nook.webp", "thumb": "reading/rainy-nook-thumb.webp", "title": "ركن قراءة وشموع"},
+    {"id": "sport-neon-gym", "type": "sport", "file": "sport/neon-gym.webp", "thumb": "sport/neon-gym-thumb.webp", "title": "جيم بإضاءة بنفسجي"},
+    {"id": "sleep-moonlit-bedroom", "type": "sleep", "file": "sleep/moonlit-bedroom.webp", "thumb": "sleep/moonlit-bedroom-thumb.webp", "title": "أوضة نوم في ضوء القمر"}
+  ]
+}

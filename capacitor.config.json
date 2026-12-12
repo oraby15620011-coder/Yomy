@@ -1,0 +1,20 @@
+{
+  "appId": "com.nazemyomak.app",
+  "appName": "نظم يومك",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_nazem",
+      "iconColor": "#7C3AED"
+    }
+  }
+}
