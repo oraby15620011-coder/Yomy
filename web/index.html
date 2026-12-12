@@ -741,6 +741,11 @@ p.empty{font-size:.84rem;color:var(--muted);text-align:center;padding:22px 8px;b
 .bakerr{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);border-radius:var(--r-md);padding:10px 12px;font-size:.86rem;margin:8px 0 0}
 .bakprev{border:1.5px solid var(--accent);border-radius:var(--r-lg);padding:12px 14px;margin-top:10px;background:var(--accent-soft)}
 .bakprev ul{margin:6px 0 0;padding-inline-start:18px;font-size:.86rem;line-height:1.8}
+.mrgbox{margin-top:10px}
+.mrgbox .mrgsum{font-size:.88rem;line-height:1.7;margin:4px 0 8px}
+.mrgc{border:1px solid var(--line);border-radius:var(--r-md);padding:8px 12px 10px;margin:8px 0;font-size:.85rem}
+.mrgc legend{padding:0 4px;font-weight:500;line-height:1.6}
+.mrgc label{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer}
 .bakwarn{font-size:.84rem;background:var(--sun-soft);border-radius:var(--r-md);padding:10px 12px;margin:10px 0 4px;line-height:1.6}
 .btn.sm2{min-height:38px;padding:6px 14px;font-size:.84rem}
 .bakrem{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--surface);border:1px solid color-mix(in srgb,var(--sun) 45%,var(--line));border-radius:var(--r-lg);padding:12px 14px;box-shadow:var(--shadow)}
@@ -1391,12 +1396,23 @@ p.empty{font-size:.84rem;color:var(--muted);text-align:center;padding:22px 8px;b
   <p class="bakerr" id="bakErr" role="alert" hidden></p>
   <div class="bakprev" id="bakPreview" hidden>
     <div id="bakInfo"></div>
-    <p class="bakwarn"><b>تنبيه:</b> الاستعادة هتحل محل كل البيانات اللي على الموبايل دلوقتي. قبلها هنحفظ نسخة من بياناتك الحالية جوه التطبيق، وتقدر ترجعلها من هنا لو غيّرت رأيك.</p>
+    <div id="bakChoose">
+    <p class="bakwarn"><b>تنبيه:</b> الاستبدال هيحل محل كل البيانات اللي على الموبايل دلوقتي. <span id="bakMergeHint">لو النسخة دي من موبايل تاني وعايز تحتفظ بالاتنين، اختار «ادمجها مع بياناتي».</span> في الحالتين هنحفظ نسخة من بياناتك الحالية جوه التطبيق، وتقدر ترجعلها من هنا لو غيّرت رأيك.</p>
     <div class="row2"><button class="btn" type="button" id="bakApply">أيوه، استبدل بياناتي</button><button class="btn plain" type="button" id="bakCancel">إلغاء</button></div>
+    <button class="btn ghost" type="button" id="bakMerge" style="width:100%;margin-top:8px">ادمجها مع بياناتي</button>
+    </div>
+    <div class="mrgbox" id="mrgBox" hidden>
+      <p class="mrgsum" id="mrgSum"></p>
+      <p class="mrgsum" id="mrgConfH" hidden></p>
+      <div id="mrgConf"></div>
+      <p class="hint" style="margin:6px 0">الدمج بيضيف اللي ناقص من الملف ومش بيمسح حاجة عندك. مواعيد التنبيهات وجلسة التركيز الشغالة بتفضل زي ما هي على الموبايل ده.</p>
+      <div class="row2"><button class="btn" type="button" id="mrgApply">ادمج</button><button class="btn plain" type="button" id="mrgBack">رجوع</button></div>
+    </div>
   </div>
   <div class="group" style="margin-top:12px">
     <div class="field"><label for="bakRemind">فكّرني أعمل نسخة</label><select id="bakRemind"><option value="0">ماتفكرنيش</option><option value="1">كل يوم</option><option value="7">كل أسبوع</option><option value="30">كل شهر</option></select></div>
     <div class="field" id="bakAutoRow" hidden><span><b style="font-weight:500">نسخة تلقائية جوه التطبيق</b><small class="hint" id="bakAutoT" style="display:block;margin:0"></small></span><button class="btn plain sm2" type="button" id="bakAuto">رجّعها</button></div>
+    <div class="field" id="syLastRow" hidden><span><b style="font-weight:500">آخر دمج من جهاز تاني</b><small class="hint" id="syLastT" style="display:block;margin:0"></small></span></div>
     <div class="field" id="bakUndoRow" hidden><span><b style="font-weight:500">قبل آخر استعادة</b><small class="hint" id="bakUndoT" style="display:block;margin:0"></small></span><button class="btn plain sm2" type="button" id="bakUndo">رجّعها</button></div>
   </div>
   <p class="hint">بصراحة: المتصفح مش بيسمح لأي تطبيق ويب يحفظ ملفات لوحده في الخلفية. عشان كده التطبيق بيفكّرك تعمل نسخة في ملف، وبيحتفظ كل يوم أول ما تفتحه بنسخة واحدة جوه الموبايل. النسخة دي بتحميك من استعادة غلط أو بيانات باظت، لكن لو مسحت بيانات المتصفح هتتمسح معاه، فالملف هو الأمان الحقيقي.</p>
@@ -1553,10 +1569,10 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){let v;try{v=localStorage.getItem('yb_'+k)}catch(e){return d}if(!v)return d;
             try{return JSON.parse(v)}catch(e){try{if(!localStorage.getItem('yb_corrupt_'+k))localStorage.setItem('yb_corrupt_'+k,v)}catch(_){}return d}},
           has(k){try{return localStorage.getItem('yb_'+k)!==null}catch(e){return false}},
-          set(k,v){try{localStorage.setItem('yb_'+k,JSON.stringify(v));return true}catch(e){
+          set(k,v){try{localStorage.setItem('yb_'+k,JSON.stringify(v));if(SY_ON)syTouch(k);return true}catch(e){
             if(!LS.warned){LS.warned=true;setTimeout(()=>toast('مش قادر أحفظ التعديلات على الموبايل. نزّل نسخة احتياطية من الإعدادات.'),0)}return false}}};
 // Phase 8: a first run is a browser with no yb_ key at all, checked before this script writes anything.
-var onbReady=false,wellReady=false,premReady=false;
+var onbReady=false,wellReady=false,premReady=false,SY_ON=false;
 // Android app (Capacitor): CAPX is the Capacitor runtime only when running inside the Android app; null in browsers and the PWA.
 const CAPX=(()=>{try{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='android'&&c.registerPlugin?c:null}catch(e){return null}})();
 const NAT={};if(CAPX)for(const n of ['NazemWellbeing','LocalNotifications','App','Filesystem','Share']){try{NAT[n]=CAPX.registerPlugin(n)}catch(e){}}
@@ -1985,7 +2001,7 @@ const BK_NAMES={yb_usage:'استخدام التطبيقات',yb_shieldLog:'جل�
 function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16).padStart(8,'0')}
 const bakSum=d=>fnv(Object.keys(d).sort().map(k=>k+'\u0000'+d[k]).join('\u0001'));
 function backupData(){const d={};for(const k in BK){const v=localStorage.getItem(k);if(v!==null)d[k]=v}return d}
-function snapshot(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('yb_')&&!['yb_backup','yb_autoSnap','yb_bakCfg','yb_prem'].includes(k))data[k]=localStorage.getItem(k)}return data}
+function snapshot(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('yb_')&&!['yb_backup','yb_autoSnap','yb_bakCfg','yb_prem','yb_sync'].includes(k))data[k]=localStorage.getItem(k)}return data}
 const BC=Object.assign({last:null,bytes:0,remind:7,snooze:0},(v=>isObj(v)?v:{})(LS.get('bakCfg',{})));const saveBC=()=>LS.set('bakCfg',BC);
 const kb=n=>n<1024?nf.format(n)+' بايت':nf.format(Math.max(1,Math.round(n/1024)))+' كيلوبايت';
 // Throws an Arabic message when the file can't be used. Returns {data, info} with the migrated data map.
@@ -2009,7 +2025,8 @@ function checkBackup(text,size){
   const dedupe=(k,key)=>{if(!data[k])return;const a=JSON.parse(data[k]),seen=new Set(),out=a.filter(x=>{const id=x[key];if(seen.has(id))return false;seen.add(id);return true});if(out.length!==a.length)data[k]=JSON.stringify(out)};
   dedupe('yb_xp','k');dedupe('yb_acts','id');dedupe('yb_focusLog','id');
   const P=k=>data[k]?JSON.parse(data[k]):null,t=P('yb_tasks')||{},xp=P('yb_xp'),g=P('yb_game')||{};
-  const info={format,exported:j.exported,keys:Object.keys(data).length,skipped,size,
+  const sync=isObj(j.sync)&&isStr(j.sync.dev)&&isObj(j.sync.ch)&&Object.values(j.sync.ch).every(fin)?{dev:j.sync.dev,ch:j.sync.ch}:null;
+  const info={sync,format,exported:j.exported,keys:Object.keys(data).length,skipped,size,
     tasks:Object.values(t).reduce((a,l)=>a+l.length,0),acts:(P('yb_acts')||[]).length,focus:(P('yb_focusLog')||[]).filter(r=>r.done).length,
     xp:xp?(+g.base||0)+xp.reduce((a,r)=>a+(+r.xp||0),0):null,ach:Object.keys(P('yb_ach')||{}).length,days:Object.keys(P('yb_days')||{}).length};
   return {data,info};
@@ -2040,7 +2057,7 @@ function renderBak(){
   $('#bakUndoRow').hidden=!(prev&&prev.data);if(prev&&prev.data)$('#bakUndoT').textContent='بياناتك زي ما كانت '+fmtD.format(new Date(prev.saved))+' '+fmtT.format(new Date(prev.saved));
   $('#bakAutoRow').hidden=!(auto&&auto.data);if(auto&&auto.data)$('#bakAutoT').textContent='اتعملت تلقائي '+fmtD.format(new Date(auto.saved));
 }
-function showPending(p,src){bakPending=p;const i=p.info;
+function showPending(p,src){bakPending=p;const i=p.info;syRes=null;$('#mrgBox').hidden=true;$('#bakChoose').hidden=false;$('#bakMerge').hidden=$('#bakMergeHint').hidden=!p.fromFile;
   $('#bakInfo').innerHTML=`<b>${src}</b><ul>
     ${i.exported?`<li>اتعملت ${esc(fmtD.format(new Date(i.exported)))} الساعة ${esc(fmtT.format(new Date(i.exported)))}</li>`:''}
     <li>${cnt(i.tasks,'مهمة واحدة','مهمتين','مهام','مهمة')} و${cnt(i.acts,'نشاط واحد','نشاطين','أنشطة','نشاط')}</li>
@@ -2049,11 +2066,11 @@ function showPending(p,src){bakPending=p;const i=p.info;
     <li>${nf.format(i.keys)} نوع بيانات · ${kb(i.size)}${i.format<BAK_FORMAT?' · نسخة قديمة وهتتحوّل للصيغة الجديدة':''}</li></ul>`;
   $('#bakPreview').hidden=false;$('#bakErr').hidden=true;$('#bakPreview').scrollIntoView({block:'nearest'})}
 function bakError(m){bakPending=null;$('#bakPreview').hidden=true;$('#bakErr').textContent=m;$('#bakErr').hidden=false}
-$('#openBackup').onclick=()=>{bakPending=null;$('#bakPreview').hidden=true;$('#bakErr').hidden=true;$('#bakOk').hidden=true;$('#bakNote').hidden=true;renderBak();$('#bakSheet').showModal()};
+$('#openBackup').onclick=()=>{bakPending=null;renderSyLast();$('#bakPreview').hidden=true;$('#bakErr').hidden=true;$('#bakOk').hidden=true;$('#bakNote').hidden=true;renderBak();$('#bakSheet').showModal()};
 $('#bakClose').onclick=()=>$('#bakSheet').close();
 async function doExport(){
   const d=new Date(),p=n=>String(n).padStart(2,'0'),name=`nazem-yomak-backup-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
-  const data=backupData(),body={app:'nazem-yomak',kind:'backup',format:BAK_FORMAT,schema:SCHEMA,exported:d.toISOString(),count:Object.keys(data).length,checksum:bakSum(data),data};
+  const data=backupData(),body={app:'nazem-yomak',kind:'backup',format:BAK_FORMAT,schema:SCHEMA,exported:d.toISOString(),count:Object.keys(data).length,checksum:bakSum(data),sync:{dev:SYM.dev,ch:SYM.ch},data};
   const text=JSON.stringify(body,null,1),bytes=new Blob([text]).size;
   // check the file before handing it over: it must read back and pass the same checks a restore uses
   try{const c=checkBackup(text,bytes);if(c.info.keys!==Object.keys(data).length)throw 'count'}catch(e){toast('النسخة طلعت ناقصة، فمانزلتهاش. جرّب تاني.');return}
@@ -2068,7 +2085,7 @@ $('#bakPick').onclick=()=>{$('#bakFile').value='';$('#bakFile').click()};
 $('#bakFile').addEventListener('change',async()=>{const f=$('#bakFile').files[0];if(!f)return;
   if(!/\.json$/i.test(f.name)&&f.type&&!/json/.test(f.type))return bakError('الملف لازم يكون بصيغة JSON (اسمه بينتهي بـ ‎.json).');
   if(f.size>BAK_MAX)return bakError('الملف كبير أوي (أكتر من ٤٫٥ ميجا)، ومش ممكن يكون نسخة من التطبيق.');
-  try{showPending(checkBackup(await f.text(),f.size),'نسخة من ملف: '+f.name)}catch(e){bakError(typeof e==='string'?e:'الملف ده مينفعش يتستورد.')}});
+  try{showPending(Object.assign(checkBackup(await f.text(),f.size),{fromFile:true}),'نسخة من ملف: '+f.name)}catch(e){bakError(typeof e==='string'?e:'الملف ده مينفعش يتستورد.')}});
 $('#bakCancel').onclick=()=>{bakPending=null;$('#bakPreview').hidden=true;toast('اتلغت الاستعادة، ومفيش حاجة اتغيرت')};
 $('#bakApply').onclick=()=>{if(!bakPending)return;const r=applyData(bakPending.data);
   if(r==='nospace')return toast('مفيش مساحة كفاية أحفظ نسخة من بياناتك الحالية، فماغيّرتش حاجة.');
@@ -2089,6 +2106,121 @@ function renderBakRem(){const el=$('#bakRem');const used=Object.keys(GD).length>
   $('#bakRemT').textContent=d==null?'لسه ماعملتش نسخة احتياطية لبياناتك':'عدّى '+cnt(d,'يوم','يومين','أيام','يوم')+' من آخر نسخة احتياطية'}
 $('#bakRemGo').onclick=()=>{$('#openBackup').click()};
 $('#bakRemLater').onclick=()=>{BC.snooze=Date.now()+3*864e5;saveBC();renderBakRem()};
+// ---- phase 13: merge engine (the base of multi-device sync)
+// Merges this device's data with data from another device, key by key, each with its own rule. Nothing is lost silently:
+// when both sides changed the same item differently and there is no common base to tell who changed it, the user picks.
+// Today it runs on a backup file from another device. A cloud server would feed the same merge (with a base) later.
+// yb_sync (device only, never exported as data): {dev, ch:{yb_key:time of last local change}, last:{at,src,added,conflicts}}
+const SY_DEVICE=['yb_enabled','yb_lastFired','yb_actHide','yb_actFired','yb_focus','yb_actRun','yb_shield','yb_wellCfg','yb_schema'];
+const SYM=(()=>{const v=LS.get('sync',null),m=isObj(v)?v:{};if(!isStr(m.dev))m.dev='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(!isObj(m.ch))m.ch={};return m})();
+let syT=0;const saveSYM=()=>LS.set('sync',SYM);
+function syTouch(k){if(!SY_ON)return;const key='yb_'+k;if(!BK[key]||SY_DEVICE.includes(key))return;SYM.ch[key]=Date.now();clearTimeout(syT);syT=setTimeout(saveSYM,800)}
+if(!LS.has('sync'))saveSYM();
+SY_ON=true;
+const syEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Three-way merge of lists of items with ids. base null = first merge between two devices: nothing is treated as deleted.
+function syList(b,l,r,idf,label,key,out,both,eqf){const E=eqf||syEq;
+  const bm=new Map((b||[]).map(x=>[idf(x),x])),lm=new Map(l.map(x=>[idf(x),x])),res=[],added=[];
+  for(const x of l){const id=idf(x),y=r.find(z=>idf(z)===id),bx=bm.get(id);
+    if(!y){if(b&&bx&&E(bx,x))continue;res.push(x);continue} // removed on the other device and untouched here: remove
+    if(E(x,y)||b&&bx&&E(bx,y)){res.push(x);continue}
+    if(b&&bx&&E(bx,x)){res.push(y);continue}
+    const i=res.length;res.push(x);out.conf.push({key,id,label:label(x,y),l:x,r:y,both:!!both,apply:(c,M)=>{const arr=M[key+'#'];const j=arr.indexOf(x);
+      if(c==='r')arr[j]=y;else if(c==='both')arr.splice(j+1,0,Object.assign({},y,{id:y.id+'m'+Math.random().toString(36).slice(2,5)}))}})}
+  for(const y of r){const id=idf(y);if(lm.has(id))continue;const bx=bm.get(id);if(b&&bx&&E(bx,y))continue;res.push(y);added.push(y)}
+  return {v:res,added}}
+const syNewer=(k,rm)=>!!rm&&isObj(rm.ch)&&fin(rm.ch[k])&&+rm.ch[k]>(+SYM.ch[k]||0);
+const syDayMap=(l,r,pick)=>{const o=Object.assign({},l);let n=0;for(const d in r){if(!(d in o)){o[d]=r[d];n++}else o[d]=pick(o[d],r[d])}return {v:o,n}};
+const SY_TXT=s=>'«'+String(s||'').slice(0,60)+'»';
+// Each rule gets (base, local, remote, remoteMeta, out) with parsed values and returns the merged value.
+const SY_RULES={
+ yb_tasks(b,l,r,rm,out){const flat=t=>Object.keys(t||{}).flatMap(k=>(t[k]||[]).map(x=>Object.assign({},x,{_k:k})));
+  const m=syList(b&&flat(b),flat(l),flat(r),x=>x.id,(x,y)=>'مهمة اتعدلت على الجهازين: '+SY_TXT(x.t)+' و '+SY_TXT(y.t),'yb_tasks',out,true);
+  out.add.tasks=m.added.length;return m.v},
+ yb_acts(b,l,r,rm,out){const m=syList(b,l,r,a=>a.id,a=>'نشاط اتعدل على الجهازين: '+(ACT[a.type]?ACT[a.type].n:'')+' '+tLabel(a.from),'yb_acts',out,true);out.add.acts=m.added.length;return m.v},
+ yb_limits(b,l,r,rm,out){const m=syList(b,l,r,x=>String(x.app).trim().toLowerCase(),x=>'ليمت '+SY_TXT(x.app)+' مختلف على الجهازين','yb_limits',out,false,(p,q)=>{const n=o=>Object.assign({},o,{app:String(o.app).trim().toLowerCase()});return syEq(n(p),n(q))});out.add.limits=m.added.length;return m.v},
+ yb_focusLog(b,l,r,rm,out){const id=x=>x.id||x.start+'-'+x.end,have=new Set(l.map(id)),add=r.filter(x=>!have.has(id(x)));out.add.focus=add.filter(x=>x.done).length;
+  return l.concat(add).sort((x,y)=>(x.end||0)-(y.end||0)).slice(-1500)},
+ yb_shieldLog(b,l,r,rm,out){const id=x=>x.end+':'+x.planned,have=new Set(l.map(id));return l.concat(r.filter(x=>!have.has(id(x)))).sort((x,y)=>x.end-y.end)},
+ yb_xp(b,l,r,rm,out){const have=new Set(l.map(x=>x.k)),add=r.filter(x=>!have.has(x.k));out.add.xp=add.reduce((a,x)=>a+(+x.xp||0),0);return l.concat(add).sort((x,y)=>x.at-y.at)},
+ yb_ach(b,l,r,rm,out){const o=Object.assign({},l);for(const k in r){if(!(k in o)){o[k]=r[k];out.add.ach=(out.add.ach||0)+1}else o[k]=Math.min(+o[k]||Infinity,+r[k]||Infinity)}return o},
+ yb_days(b,l,r,rm,out){const m=syDayMap(l,r,(x,y)=>((y.n||0)>(x.n||0)||(y.n||0)===(x.n||0)&&(y.f||0)>(x.f||0))?y:x);out.add.days=m.n;return m.v},
+ yb_hist(b,l,r){return syDayMap(l,r,(x,y)=>{const s=h=>Object.values(h.b||{}).reduce((a,v)=>a+(+v[0]||0),0);return s(y)>s(x)?y:x}).v},
+ yb_actDone(b,l,r){return syDayMap(l,r,(x,y)=>{const o=Object.assign({},x);for(const k in y)o[k]=k in o?Math.min(o[k],y[k]):y[k];return o}).v},
+ yb_usage(b,l,r){return syDayMap(l,r,(x,y)=>{const o={t:Math.max(+x.t||0,+y.t||0)||x.t||y.t,a:Object.assign({},x.a)};for(const k in (y.a||{}))o.a[k]=Math.max(+o.a[k]||0,+y.a[k]);if(o.t==null)delete o.t;return o}).v},
+ yb_done(b,l,r){const o=JSON.parse(JSON.stringify(l));for(const d in r){o[d]=o[d]||{};for(const id in r[d]){const bv=b&&b[d]?!!b[d][id]:null;
+   if(!(id in o[d]))o[d][id]=r[d][id];else if(bv===null)o[d][id]=!!(o[d][id]||r[d][id]);else if(!!o[d][id]===bv)o[d][id]=r[d][id]}}return o},
+ yb_chal(b,l,r){const o=Object.assign({},l);o.log=Object.assign({},r.log||{},l.log||{});return o},
+ yb_game(b,l,r,rm){const o=Object.assign({},l);o.base=Math.max(+l.base||0,+r.base||0);o.best=Math.max(+l.best||0,+r.best||0);
+  if(syNewer('yb_game',rm)){if(r.lv)o.lv=r.lv;if(r.scrGoal)o.scrGoal=r.scrGoal}return o},
+ yb_settings(b,l,r,rm,out){const G3=['start','end','len'],D3={start:7,end:23,len:60},o=Object.assign({},l);
+  if(syNewer('yb_settings',rm))for(const k in r)if(!G3.includes(k))o[k]=r[k];
+  const lg=G3.map(k=>l[k]??D3[k]),rg=G3.map(k=>r[k]??D3[k]),bg=b?G3.map(k=>b[k]??D3[k]):null;
+  if(!syEq(lg,rg)){
+    if(bg&&syEq(bg,lg))G3.forEach(k=>o[k]=r[k]);
+    else if(!(bg&&syEq(bg,rg))){const f=g=>tLabel(g[0]*60)+' ← '+tLabel(g[1]*60)+'، كل '+nf.format(g[2])+' دقيقة';
+      out.conf.push({key:'yb_settings',id:'grid',label:'مواعيد يومك مختلفة: عندك '+f(lg)+'، وفي الملف '+f(rg),apply:(c,M)=>{if(c==='r')G3.forEach(k=>M.yb_settings[k]=r[k])}})}}
+  return o},
+ yb_actCfg(b,l,r,rm){return syNewer('yb_actCfg',rm)?r:l},
+ yb_focusCfg(b,l,r,rm){return syNewer('yb_focusCfg',rm)?r:l}};
+// local/remote: raw maps {yb_key: stored string}. Returns {M (parsed merged values), conf, add, keys}.
+function syMerge(localRaw,remoteRaw,remoteMeta,baseRaw){
+  const P=(m,k)=>{if(!m||m[k]==null)return null;try{return JSON.parse(m[k])}catch(e){return null}};
+  const out={conf:[],add:{}},M={};
+  for(const k of new Set([...Object.keys(localRaw),...Object.keys(remoteRaw)])){if(!BK[k])continue;
+    const l=P(localRaw,k),r=P(remoteRaw,k);
+    if(SY_DEVICE.includes(k)||r==null){if(l!=null)M[k]=l;continue}
+    if(l==null){M[k]=r;continue}
+    const rule=SY_RULES[k];M[k]=rule?rule(P(baseRaw,k),l,r,remoteMeta,out):l}
+  // list rules work on flat copies; keep them for the conflict choices, then rebuild the stored shape
+  if(Array.isArray(M.yb_tasks)){M['yb_tasks#']=M.yb_tasks}
+  for(const k of ['yb_acts','yb_limits'])if(Array.isArray(M[k]))M[k+'#']=M[k];
+  return {M,conf:out.conf,add:out.add}}
+function syFinish(res,choices){
+  const M=res.M;res.conf.forEach((c,i)=>c.apply(choices[i]||'l',M));
+  const raw={};
+  if(M['yb_tasks#']){const t={};for(const x of M['yb_tasks#']){const k=x._k;const y=Object.assign({},x);delete y._k;(t[k]=t[k]||[]).push(y)}M.yb_tasks=t}
+  for(const k of ['yb_acts','yb_limits'])if(M[k+'#'])M[k]=M[k+'#'];
+  for(const k in M)if(!k.endsWith('#')&&BK[k]&&BK[k](M[k]))raw[k]=JSON.stringify(M[k]);
+  return raw}
+// ---- merge UI (inside the backup sheet)
+let syRes=null;
+function syShow(){if(!bakPending)return;const local=backupData();
+  syRes=syMerge(local,bakPending.data,bakPending.info.sync,null);
+  const a=syRes.add,parts=[];
+  if(a.tasks)parts.push(cnt(a.tasks,'مهمة واحدة','مهمتين','مهام','مهمة'));
+  if(a.acts)parts.push(cnt(a.acts,'نشاط واحد','نشاطين','أنشطة','نشاط'));
+  if(a.focus)parts.push(cnt(a.focus,'جلسة تركيز واحدة','جلستين تركيز','جلسات تركيز','جلسة تركيز'));
+  if(a.limits)parts.push(cnt(a.limits,'ليمت واحد','ليمتين','ليمتات','ليمت'));
+  if(a.days)parts.push('سجل '+cnt(a.days,'يوم واحد','يومين','أيام','يوم'));
+  if(a.ach)parts.push(cnt(a.ach,'إنجاز واحد','إنجازين','إنجازات','إنجاز'));
+  if(a.xp)parts.push(nf.format(a.xp)+' XP');
+  const same=bakPending.info.sync&&bakPending.info.sync.dev===SYM.dev;
+  $('#mrgSum').textContent=(same?'الملف ده معمول من الموبايل ده نفسه. ':'')+(parts.length?'هيتضاف لبياناتك: '+parts.join('، ')+'.':'مفيش حاجة جديدة في الملف تتضاف.');
+  $('#mrgConf').innerHTML=syRes.conf.map((c,i)=>`<fieldset class="mrgc"><legend>${esc(c.label)}</legend>
+    <label><input type="radio" name="mc${i}" value="l" checked> خلّي اللي عندي</label>
+    <label><input type="radio" name="mc${i}" value="r"> خد اللي في الملف</label>
+    ${c.both?`<label><input type="radio" name="mc${i}" value="both"> خلّي الاتنين</label>`:''}</fieldset>`).join('');
+  $('#mrgConfH').hidden=!syRes.conf.length;
+  if(syRes.conf.length)$('#mrgConfH').textContent=cnt(syRes.conf.length,'حاجة واحدة اتعدلت','حاجتين اتعدلوا','حاجات اتعدلت','حاجة اتعدلت')+' على الجهازين بشكل مختلف. اختار تحتفظ بإيه:';
+  $('#mrgBox').hidden=false;$('#bakChoose').hidden=true;$('#mrgBox').scrollIntoView({block:'nearest'})}
+function syApply(){if(!syRes||!bakPending)return;
+  const ch=syRes.conf.map((c,i)=>{const el=document.querySelector(`input[name="mc${i}"]:checked`);return el?el.value:'l'});
+  const raw=syFinish(syRes,ch),local=backupData();
+  for(const k in local)if(!(k in raw))raw[k]=local[k]; // anything the merge could not check stays as it is
+  const r=applyData(raw);
+  if(r==='nospace')return toast('مفيش مساحة كفاية أحفظ نسخة من بياناتك الحالية، فماغيّرتش حاجة.');
+  if(r==='fail'){syRes=null;bakPending=null;$('#bakPreview').hidden=true;return bakError('حصلت مشكلة وإحنا بندمج البيانات، فرجّعنا بياناتك زي ما كانت بالظبط.')}
+  const a=syRes.add;SYM.last={at:Date.now(),src:'file',added:(a.tasks||0)+(a.acts||0)+(a.focus||0)+(a.limits||0),conflicts:syRes.conf.length};
+  for(const k in raw)SYM.ch[k]=Math.max(+SYM.ch[k]||0,Date.now());SYM.regrid=true;saveSYM();
+  toast('اتدمجت البيانات، التطبيق هيفتح من جديد');setTimeout(()=>location.reload(),900)}
+if(window.__ybTest)window.__ybTest.sy={syMerge,syFinish};
+$('#bakMerge').onclick=syShow;
+$('#mrgApply').onclick=syApply;
+$('#mrgBack').onclick=()=>{syRes=null;$('#mrgBox').hidden=true;$('#bakChoose').hidden=false};
+function renderSyLast(){const l=SYM.last,el=$('#syLastRow');el.hidden=!(l&&l.at);if(!el.hidden)$('#syLastT').textContent=fmtD.format(new Date(l.at))+' الساعة '+fmtT.format(new Date(l.at))+(l.conflicts?' · '+cnt(l.conflicts,'اختيار واحد','اختيارين','اختيارات','اختيار'):'')}
+// after a merge, tasks that came from a device with other block times move to this device's blocks (same rule as changing the times)
+if(SYM.regrid){delete SYM.regrid;saveSYM();try{regridTasks();if(typeof renderTasks==='function')renderTasks();renderAll()}catch(e){}}
 
 
 // ---- activities: timed focus sessions with an animated scene and a countdown
