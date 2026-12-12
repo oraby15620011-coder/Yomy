@@ -10,6 +10,12 @@ cpSync('node_modules/@capacitor/core/dist/capacitor.js', 'www/capacitor.js');
 if (existsSync('www/sw.js')) rmSync('www/sw.js');
 const p = 'www/index.html';
 let html = readFileSync(p, 'utf8');
+// Fonts are bundled (native/fonts) so the app looks the same offline and makes no request to Google.
+cpSync('native/fonts', 'www/fonts', { recursive: true });
+const before = html.length;
+html = html.replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\s*/g, '')
+  .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2[^"]*">/g, '<link rel="stylesheet" href="fonts/fonts.css">');
+if (html.length === before || /fonts\.googleapis\.com/.test(html)) throw new Error('Google Fonts link not replaced in index.html');
 if (!html.includes('src="capacitor.js"')) {
   const i = html.indexOf('<script');
   if (i < 0) throw new Error('index.html has no <script> to put capacitor.js before');
