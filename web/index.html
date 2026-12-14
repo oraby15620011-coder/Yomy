@@ -1569,7 +1569,7 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){let v;try{v=localStorage.getItem('yb_'+k)}catch(e){return d}if(!v)return d;
             try{return JSON.parse(v)}catch(e){try{if(!localStorage.getItem('yb_corrupt_'+k))localStorage.setItem('yb_corrupt_'+k,v)}catch(_){}return d}},
           has(k){try{return localStorage.getItem('yb_'+k)!==null}catch(e){return false}},
-          set(k,v){try{localStorage.setItem('yb_'+k,JSON.stringify(v));if(SY_ON)syTouch(k);return true}catch(e){
+          set(k,v){if(LS.lock)return false;try{localStorage.setItem('yb_'+k,JSON.stringify(v));if(SY_ON)syTouch(k);return true}catch(e){
             if(!LS.warned){LS.warned=true;setTimeout(()=>toast('مش قادر أحفظ التعديلات على الموبايل. نزّل نسخة احتياطية من الإعدادات.'),0)}return false}}};
 // Phase 8: a first run is a browser with no yb_ key at all, checked before this script writes anything.
 var onbReady=false,wellReady=false,premReady=false,SY_ON=false;
@@ -1593,6 +1593,11 @@ if(!T&&LS.has('tasks'))T={};
 const STARTER_T={"420":[{id:'a1',t:'صحيان وفطار'}],"480":[{id:'a2',t:'أهم شغلانة في اليوم'}],"540":[{id:'a3',t:'متابعة الإيميلات والرسايل'}],
   "780":[{id:'a4',t:'غدا وراحة'}],"1080":[{id:'a5',t:'رياضة أو مشي'}],"1260":[{id:'a6',t:'تحضير جدول بكرة'}]};
 if(!T){T=JSON.parse(JSON.stringify(STARTER_T));LS.set('tasks',T)}
+// A saved list that is not a list (damaged storage) would stop the whole app: its raw value is kept in yb_corrupt_<key>
+// and the app starts with an empty list instead. Items of an unknown shape are left out the same way.
+function listOr(k,ok){const v=LS.get(k,[]);if(Array.isArray(v)&&(!ok||v.every(ok)))return v;
+  try{if(!localStorage.getItem('yb_corrupt_'+k))localStorage.setItem('yb_corrupt_'+k,localStorage.getItem('yb_'+k))}catch(e){}
+  return Array.isArray(v)?v.filter(ok):[]}
 const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 let D=LS.get('done',{});
 let enabled=LS.get('enabled',false), lastFired=LS.get('lastFired',''), audioCtx=null, ringTimer=null, wakeLock=null;
@@ -1612,7 +1617,7 @@ let justDone='';
 function taskList(key,emptyMsg){
   const ds=doneSet(), list=T[key]||[];
   if(!list.length) return `<div class="estate">${EMPTY_ICON}<span>${emptyMsg||'لسه مفيش مهام في الفترة دي. دوس + وضيف أول مهمة.'}</span></div>`;
-  return '<ul class="tasks">'+list.map(x=>`<li class="${ds[x.id]?'done':''}${justDone===x.id?' justdone':''}" data-key="${key}" data-id="${x.id}">
+  return '<ul class="tasks">'+list.map(x=>`<li class="${ds[x.id]?'done':''}${justDone===x.id?' justdone':''}" data-key="${key}" data-id="${esc(String(x.id))}">
     <button class="chk" data-act="toggle" role="checkbox" aria-checked="${!!ds[x.id]}" aria-label="${esc(x.t)}">${CHECK}</button><span class="txt">${esc(x.t)}</span>
     <button class="del" data-act="del" aria-label="امسح ${esc(x.t)}">×</button></li>`).join('')+'</ul>';
 }
@@ -1892,7 +1897,7 @@ $('#enableAlarm').onclick=async()=>{
 };
 $('#permYes').onclick=async()=>{$('#permSheet').close();let r='';
   if(CAPX&&LN){try{r=(await LN.requestPermissions()).display}catch(e){}natNotif=r;natSchedule(true);renderNatSettings();
-    if(r==='granted'){try{const x=await LN.checkExactNotificationSetting();natExact=x.exact_alarm;renderNatSettings();if(x.exact_alarm!=='granted')return toast('الإشعارات شغالة. عشان المنبه يرن في ميعاده بالظبط، اسمح بـ «المنبهات الدقيقة» من الإعدادات ← منبه الموبايل.')}catch(e){}}}
+    if(r==='granted'){try{const x=await LN.checkExactNotificationSetting();natExact=x.exact_alarm;renderNatSettings();natSchedule(true);if(x.exact_alarm!=='granted')return toast('الإشعارات شغالة. عشان المنبه يرن في ميعاده بالظبط، اسمح بـ «المنبهات الدقيقة» من الإعدادات ← منبه الموبايل.')}catch(e){}}}
   else{try{r=await Notification.requestPermission()}catch(e){}}
   toast(r==='granted'?'تمام، الإشعارات شغالة والمنبه شغال.':'المنبه شغال بالصوت بس. تقدر تسمح بالإشعارات بعدين من إعدادات المتصفح.')};
 $('#permNo').onclick=()=>{$('#permSheet').close();toast('المنبه شغال بالصوت بس. هنسألك تاني لو دوست «شغّل المنبه» بعد كده.')};
@@ -2310,7 +2315,7 @@ const SC={
   <g class="breath" style="transform-origin:150px 190px"><ellipse cx="150" cy="190" rx="30" ry="6" fill="#ECFEFF" opacity=".25"/></g>
   <text class="idea i1" x="70" y="60" font-size="12" fill="#FDE68A" font-family="Readex Pro">✦</text><text class="idea i2" x="226" y="50" font-size="12" fill="#A5F3FC" font-family="Readex Pro">✦</text>`
 };
-let A=LS.get('acts',[]);
+let A=listOr('acts',a=>!!a&&typeof a==='object'&&typeof a.id==='string'&&!!ACT[a.type]&&Number.isFinite(+a.from)&&Number.isFinite(+a.to));
 // Activity look and pause state (new keys): yb_actCfg = {th:{type:[c1,c2]}, bg:{type:id}, motion}, yb_actRun = the paused occurrence.
 const TH0={study:['#4338CA','#2563EB'],work:['#2E1065','#6D28D9'],sport:['#7C3AED','#F97316'],sleep:['#1E3A8A','#A78BFA'],movies:['#7F1D1D','#581C87'],reading:['#B45309','#78350F'],prayer:['#047857','#D4B062'],relax:['#0E7490','#5EEAD4']};
 const AC=Object.assign({th:{},bg:{},motion:true},(v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{})(LS.get('actCfg',{})));
@@ -2372,7 +2377,7 @@ function renderChips(){
   const t0=midnight(Date.now()),list=A.filter(a=>actOnDay(a,t0)).sort((x,y)=>x.from-y.from);
   const nm=nowMin();chipSig=actChipSig();
   $('#actChips').innerHTML=list.map(a=>{const ended=a.to>a.from?nm>=a.to:nm>=a.from,dn=typeof isActDone==='function'&&isActDone(a.id);
-    return `<div class="chipw${dn?' dn':''}"><button data-chip="${a.id}" class="${cur&&cur.a.id===a.id?'on':''}">${ico(a.type)}<span><b>${ACT[a.type].n}</b><br><span class="num">${fmtM(a.from)} ← ${fmtM(a.to)}</span></span></button>${ended||dn?`<button class="chipok" type="button" data-actok="${a.id}" aria-pressed="${dn}" aria-label="${dn?'شيل علامة':'علّم إنك عملت'} ${ACT[a.type].n} النهارده" title="عملته النهارده">${CHECK}</button>`:''}</div>`}).join('');
+    return `<div class="chipw${dn?' dn':''}"><button data-chip="${esc(a.id)}" class="${cur&&cur.a.id===a.id?'on':''}">${ico(a.type)}<span><b>${ACT[a.type].n}</b><br><span class="num">${fmtM(a.from)} ← ${fmtM(a.to)}</span></span></button>${ended||dn?`<button class="chipok" type="button" data-actok="${esc(a.id)}" aria-pressed="${dn}" aria-label="${dn?'شيل علامة':'علّم إنك عملت'} ${ACT[a.type].n} النهارده" title="عملته النهارده">${CHECK}</button>`:''}</div>`}).join('');
 }
 $('#focusHide').onclick=()=>{
   if(focusPreview){focusPreview=null;stopFocusMedia();$('#focus').hidden=true;focusShownKey='';renderFocus();if(libT&&!$('#view-lib').hidden)openLib(libT);return}
@@ -2386,7 +2391,7 @@ function renderActSheet(){
   $('#actTypes').innerHTML=Object.keys(ACT).map(t=>`<button type="button" role="radio" aria-checked="${t===actType}" data-type="${t}">${ico(t)}${ACT[t].n}</button>`).join('');
   const t0=midnight(Date.now()),list=A.filter(a=>actOnDay(a,t0)).sort((x,y)=>x.from-y.from);
   $('#actList').innerHTML=list.length?list.map(a=>`<div class="actrow">${ico(a.type)}<div class="info"><b>${ACT[a.type].n}</b><span class="num">${a.once?'النهارده بس':'كل يوم'} من ${fmtM(a.from)} لحد ${fmtM(a.to)}</span></div>
-    <button class="mini" type="button" data-prev="${a.id}">شوف الخلفية</button><button class="del" type="button" data-rm="${a.id}" aria-label="امسح">×</button></div>`).join('')
+    <button class="mini" type="button" data-prev="${esc(a.id)}">شوف الخلفية</button><button class="del" type="button" data-rm="${esc(a.id)}" aria-label="امسح">×</button></div>`).join('')
     :'<p class="hint" style="margin:0">لسه ما ضفتش أنشطة.</p>';
 }
 function halfHourOpts(sel){sel.innerHTML='';for(let m=0;m<1440;m+=30){const o=document.createElement('option');o.value=m;o.textContent=fmtM(m);sel.appendChild(o)}}
@@ -2422,7 +2427,7 @@ function actTick(){
 }
 
 // ---- per-app limits: the phone's own Digital Wellbeing / Screen Time enforces them; this list is the user's reference
-let LIM=LS.get('limits',[]);
+let LIM=listOr('limits',l=>!!l&&typeof l==='object'&&typeof l.app==='string');
 function renderLim(){$('#limList').innerHTML=LIM.length?LIM.map((l,i)=>`<div class="actrow"><span class="ti" style="background:#7C3AED"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg></span><div class="info"><b>${esc(l.app)}</b><span class="num">${nf.format(l.min)} دقيقة في اليوم</span></div><button class="del" type="button" data-lrm="${i}" aria-label="امسح">×</button></div>`).join(''):'<p class="hint" style="margin:0">اكتب التطبيقات اللي عايز تقلل وقتها، وبعدين حط نفس الليمت في إعدادات الموبايل.</p>'}
 // phase 9: the header and settings buttons open the wellbeing page; the guide + manual list sheet opens from there
 $('#limClose').onclick=()=>$('#limSheet').close();
@@ -2758,7 +2763,7 @@ function renderGame(c){
     let extra='';
     if(id==='act'){const at=actOf(GC.act),ready=at&&(at.to>at.from?nowMin()>=at.to:nowMin()>=at.from);
       extra=isActDone(GC.act)?`<button class="mini" type="button" data-chal="act-undo">شيل العلامة</button>`:(at?(ready?`<button class="mini on" type="button" data-chal="act">أيوه عملته</button>`:`<small>تقدر تأكد بعد ما النشاط يخلص</small>`):'<small>النشاط ده اتمسح</small>')}
-    if(id==='scr')extra=`<label class="scr">وقت الشاشة النهارده بالدقايق <input type="number" min="0" max="1440" step="5" inputmode="numeric" data-chal="scr" value="${GC.self.scr!=null?GC.self.scr:''}"></label><label class="scr">هدفي <input type="number" min="15" max="1440" step="15" inputmode="numeric" data-chal="goal" value="${G.scrGoal}"></label>`;
+    if(id==='scr')extra=`<label class="scr">وقت الشاشة النهارده بالدقايق <input type="number" min="0" max="1440" step="5" inputmode="numeric" data-chal="scr" value="${GC.self.scr!=null?esc(String(GC.self.scr)):''}"></label><label class="scr">هدفي <input type="number" min="15" max="1440" step="15" inputmode="numeric" data-chal="goal" value="${esc(String(G.scrGoal))}"></label>`;
     return `<div class="gch${ok?' ok':''}">${gIcon(ok?'check':ch.i)}<div class="gb"><b>${esc(ch.n())}</b>
       ${ch.self?'<small>بتسجيلك إنت، التطبيق مش بيقدر يتأكد منه</small>':`<div class="bar3"><i style="width:${(100*pc).toFixed(0)}%"></i></div><small class="num">${nf.format(Math.min(a,b))} من ${nf.format(b)}</small>`}${extra}</div><span class="gxp num" dir="ltr">+${nf.format(ch.xp)}</span></div>`}).join('');
   // achievements
@@ -3018,7 +3023,7 @@ function renderLibSheet(){const t=libT,th=thOf(t),sel=AC.bg[t]||'scene',t0=midni
   $('#lsIcon').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[t]}</svg>`;
   $('#lsName').textContent=ACT[t].n;$('#lsDesc').textContent=ACT[t].d;$('#lsPrev').innerHTML=bgThumb(t,sel);
   const mine=A.filter(a=>a.type===t&&actOnDay(a,t0)).sort((x,y)=>x.from-y.from);
-  $('#lsList').innerHTML=mine.length?mine.map(a=>`<div class="actrow">${ico(a.type)}<div class="info"><b class="num">${fmtM(a.from)} ← ${fmtM(a.to)}</b><span>${a.once?'النهارده بس':'كل يوم'} · ${fmtDur(actMin(a))}</span></div><button class="del" type="button" data-lrm="${a.id}" aria-label="امسح الموعد">×</button></div>`).join(''):'<p class="hint" style="margin:0">مفيش مواعيد للنشاط ده لسه.</p>';
+  $('#lsList').innerHTML=mine.length?mine.map(a=>`<div class="actrow">${ico(a.type)}<div class="info"><b class="num">${fmtM(a.from)} ← ${fmtM(a.to)}</b><span>${a.once?'النهارده بس':'كل يوم'} · ${fmtDur(actMin(a))}</span></div><button class="del" type="button" data-lrm="${esc(a.id)}" aria-label="امسح الموعد">×</button></div>`).join(''):'<p class="hint" style="margin:0">مفيش مواعيد للنشاط ده لسه.</p>';
   const opts=bgOptions(t),imgs=opts.length-BUILTIN.length;
   $('#lsGal').innerHTML=opts.map(o=>`<button type="button" class="gtile${o.id===sel?' on':''}" data-bg="${esc(o.id)}" aria-pressed="${o.id===sel}">${bgThumb(t,o.id)}<b>${esc(o.title||o.id)}</b>${o.sub?`<small>${o.sub}</small>`:o.video?'<small>فيها حركة</small>':''}</button>`).join('');
   $('#lsGalNote').textContent=imgs?'':'لسه مفيش صور خلفيات للنشاط ده. أول ما الصور تتضاف في فولدر الخلفيات هتظهر هنا.';
@@ -3163,7 +3168,7 @@ onbReady=true;
 // Digital Wellbeing / Screen Time screen. New keys: yb_usage, yb_shield, yb_shieldLog, yb_wellCfg (yb_limits keeps its shape).
 const WDAYS=['حد','اتنين','تلات','أربع','خميس','جمعة','سبت'];
 let USE=objOr(LS.get('usage',{}),{});
-let SH=objOr(LS.get('shield',null),null);
+let SH=objOr(LS.get('shield',null),null);if(SH&&!Array.isArray(SH.apps))SH.apps=[];if(SH&&!SH.apps.every(a=>typeof a==='string'))SH.apps=SH.apps.filter(a=>typeof a==='string');
 let SHL=LS.get('shieldLog',[]);if(!Array.isArray(SHL))SHL=[];
 const WC=Object.assign({near:true,over:true,win:true,back:true,goal:true,pct:80,fired:{}},objOr(LS.get('wellCfg',{}),{}));
 if(!objOr(WC.fired,null))WC.fired={};
@@ -3337,7 +3342,8 @@ const NAT_ID=1000000; // every notification this app schedules has an id at or a
 // Alarms while the app is closed: the next 36 hours of block ends (and the 5-minute warning), activity ends,
 // and the end of a running focus or shield session, handed to Android's alarm system.
 function natPlan(){
-  const out=[];if(!enabled)return out;const now=Date.now(),bs=blocks();
+  const out=[],now=Date.now(),bs=blocks();
+  if(enabled){
   const inAct=(d0,m)=>A.some(a=>actOnDay(a,d0)&&(a.from<a.to?m>a.from&&m<=a.to:m>a.from||m<=a.to));
   for(let k=0;k<2;k++){const base=midnight(now)+k*864e5,d0=base;
     bs.forEach((b,i)=>{const nxt=bs[i+1],nt=nxt?(T[nxt.s]||[]):[],end=minToDate(b.e,base+43200000).getTime();
@@ -3346,6 +3352,10 @@ function natPlan(){
         if(S.pre&&end-300000>now+5000&&b.e-b.s>5)out.push({id:NAT_ID+5000+k*10000+b.e,at:end-300000,title:'فاضل ٥ دقايق',body:`الفترة دي هتخلص الساعة ${tLabel(b.e)}. لمّ اللي في إيدك.`})}});
     for(const a of A){if(!actOnDay(a,d0))continue;const e=minToDate(a.to,base+43200000).getTime()+(a.to<=a.from?864e5:0);
       if(e>now+5000&&e<now+36*3600e3)out.push({id:NAT_ID+20000+k*2000+(A.indexOf(a)%2000),at:e,title:'خلص وقت '+ACT[a.type].n,body:'برافو عليك! رجعنا لجدولك.'})}}
+  // an activity that started yesterday and ends this morning (sleep 11 pm → 7 am)
+  {const base=midnight(now)-864e5;for(const a of A){if(a.to>a.from||!actOnDay(a,base))continue;const e=minToDate(a.to,base+43200000).getTime()+864e5;
+    if(e>now+5000)out.push({id:NAT_ID+18000+(A.indexOf(a)%2000),at:e,title:'خلص وقت '+ACT[a.type].n,body:'برافو عليك! رجعنا لجدولك.'})}}
+  }
   if(FS&&!FS.pausedAt){const e=FS.startedAt+FS.pausedTotal+FS.dur;if(e>now)out.push({id:NAT_ID+90001,at:e,title:FS.kind==='focus'?'خلصت جلسة التركيز':'الاستراحة خلصت',body:FS.kind==='focus'?'افتح التطبيق عشان تسجّل الجلسة.':'يلا نرجع نركّز.'})}
   if(typeof SH!=='undefined'&&SH){const e=SH.startedAt+SH.dur;if(e>now)out.push({id:NAT_ID+90002,at:e,title:'خلصت جلسة الابتعاد','body':'برافو! كمّلت الجلسة للآخر.'})}
   return out.filter(n=>n.at<now+36*3600e3).slice(0,400);
@@ -3357,11 +3367,14 @@ async function natSchedule(force){
     if(old.length)await LN.cancel({notifications:old.map(id=>({id}))});
     if(!plan.length)return;
     const perm=await LN.checkPermissions();if(!perm||perm.display!=='granted')return;
-    await LN.schedule({notifications:plan.map(n=>({id:n.id,title:n.title,body:n.body,largeBody:n.body,channelId:'nazem-alarms',smallIcon:'ic_stat_nazem',schedule:{at:new Date(n.at),allowWhileIdle:true}}))});
+    await LN.schedule({notifications:plan.map(n=>({id:n.id,title:n.title,body:n.body,largeBody:n.body,channelId:'nazem-alarms',smallIcon:'ic_stat_nazem',schedule:{at:new Date(n.at),allowWhileIdle:true},
+      // @capacitor/local-notifications opens the «Alarms & reminders» screen on every schedule() that wants an exact alarm
+      // while it is not allowed. Exact is asked only when the user already allowed it (the settings row has its own button).
+      isExactNotification:natExact==='granted'}))});
   }catch(e){natSig=''}
 }
 async function natNotifyNow(title,body){if(!LN)return;try{const perm=await LN.checkPermissions();if(perm.display!=='granted')return;
-  await LN.schedule({notifications:[{id:NAT_ID+95000+Math.floor(Math.random()*4000),title,body,largeBody:body,channelId:'nazem-alerts',smallIcon:'ic_stat_nazem'}]})}catch(e){}}
+  await LN.schedule({notifications:[{id:NAT_ID+95000+Math.floor(Math.random()*4000),title,body,largeBody:body,channelId:'nazem-alerts',smallIcon:'ic_stat_nazem',isExactNotification:false}]})}catch(e){}}
 async function natSaveFile(name,text,type){
   const FSY=NAT.Filesystem,SHR=NAT.Share;if(!FSY||!SHR)return 'browser';
   try{const w=await FSY.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});
@@ -3370,7 +3383,7 @@ async function natSaveFile(name,text,type){
 async function natCheck(){
   if(!CAPX)return;
   try{if(NW){const r=await NW.checkUsageAccess();natAcc={supported:!!r.supported,granted:!!r.granted,checked:true}}}catch(e){natAcc={supported:false,granted:false,checked:true}}
-  try{if(LN){const p=await LN.checkPermissions();natNotif=p.display;const x=await LN.checkExactNotificationSetting();natExact=x.exact_alarm}}catch(e){}
+  try{if(LN){const p=await LN.checkPermissions();natNotif=p.display;const x=await LN.checkExactNotificationSetting(),was=natExact;natExact=x.exact_alarm;if(was!==null&&was!==natExact)natSchedule(true)}}catch(e){}
   try{if(NW){const b=await NW.checkBattery();natBatt=!!b.ignoringOptimizations}}catch(e){}
   renderNatSettings();if(!$('#view-well').hidden)renderWell();
 }
@@ -3533,6 +3546,13 @@ premReady=true;renderPremRow();if(view==='prem')renderPrem();
 FCready=true;applyLook();showView(view,false);renderFocusStart();renderFocusView();
 renderAll();
 setInterval(tick,1000);
+// The app open in two tabs or windows: each keeps its own copy in memory, so a save in one would write over what the
+// other just saved. When another tab changes the user's data, this tab reloads to pick it up instead.
+{const OWN=new Set(['tasks','done','acts','settings','limits','focus','focusLog','focusCfg','actRun','actDone','actCfg','usage','shield','shieldLog'].map(k=>'yb_'+k));
+ let reloading=false;
+ window.addEventListener('storage',e=>{if(reloading||e.storageArea!==localStorage||e.newValue===e.oldValue)return;if(e.key!==null&&!OWN.has(e.key))return;
+   reloading=true;LS.lock=true;try{if(document.visibilityState!=='hidden')sessionStorage.setItem('yb_otherTab','1')}catch(_){}location.reload()});
+ try{if(sessionStorage.getItem('yb_otherTab')){sessionStorage.removeItem('yb_otherTab');setTimeout(()=>toast('بياناتك اتعدلت من نافذة تانية، فعرضنا آخر نسخة منها'),300)}}catch(e){}}
 })();
 </script>
 </body></html>

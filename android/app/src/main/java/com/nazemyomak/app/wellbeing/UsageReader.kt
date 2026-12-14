@@ -89,41 +89,26 @@ class UsageReader(private val context: Context) {
     }
 
     /**
-     * Walks the event stream: an app is in the foreground from ACTIVITY_RESUMED until it is paused or stopped,
-     * the screen goes off, or another app resumes. An "open" is a resume of an app that was not already in front.
+     * Foreground time and opens per app between two timestamps, from the usage event stream.
+     * The counting itself is in [UsageFold] so it can be tested without a phone.
      */
     fun range(start: Long, end: Long): Map<String, AppUsage> {
         val res = HashMap<String, AppUsage>()
         val m = usm ?: return res
-        val now = System.currentTimeMillis()
-        val stop = minOf(end, now)
+        val stop = minOf(end, System.currentTimeMillis())
         if (stop <= start) return res
         val events = m.queryEvents(start, stop) ?: return res
         val e = UsageEvents.Event()
-        var fg: String? = null
-        var since = 0L
-        fun close(t: Long) {
-            val p = fg ?: return
-            if (p !in ignored) res.getOrPut(p) { AppUsage(p, label(p)) }.ms += (t - since).coerceAtLeast(0)
-            fg = null
-        }
-        while (events.hasNextEvent()) {
-            events.getNextEvent(e)
-            val p = e.packageName ?: continue
-            val t = e.timeStamp
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (fg != p) {
-                        close(t)
-                        if (p !in ignored) res.getOrPut(p) { AppUsage(p, label(p)) }.opens += 1
-                        fg = p; since = t
-                    }
-                }
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> if (fg == p) close(t)
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> close(t)
+        val seq = generateSequence {
+            if (!events.hasNextEvent()) null
+            else {
+                events.getNextEvent(e)
+                e.packageName?.let { UsageFold.Ev(e.eventType, it, e.className, e.timeStamp) } ?: UsageFold.Ev(-1, "", null, e.timeStamp)
             }
         }
-        close(stop)
+        for ((p, a) in UsageFold.fold(seq.iterator(), stop) { it in ignored }) {
+            res[p] = AppUsage(p, label(p), a.ms, a.opens)
+        }
         return res
     }
 }

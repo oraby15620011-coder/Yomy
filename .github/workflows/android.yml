@@ -35,6 +35,10 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Unit tests (usage counting)
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest
+
       - name: Lint (report only)
         working-directory: android
         run: ./gradlew --no-daemon lintDebug
