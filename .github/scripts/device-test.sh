@@ -32,32 +32,35 @@ launch
 # a real schedule: 07:00–23:00 in 60-minute blocks, alarm on, onboarding done
 js "localStorage.setItem('yb_settings',JSON.stringify({start:7,end:23,len:60,pre:true,sound:false,vib:false,wake:false}));localStorage.setItem('yb_enabled','true');localStorage.setItem('yb_onb',JSON.stringify({v:1,done:1,legacy:true,tips:{plan:1,focus:1,lib:1}}));location.reload();1" >/dev/null
 sleep 6; launch
-N=$(js "natPlan().length"); echo "     web plan: $N alarms for 7 days"
+NA='(window.Capacitor.Plugins&&window.Capacitor.Plugins.NazemAlarms||window.Capacitor.registerPlugin("NazemAlarms"))'
+N=$(js "$NA.status().then(r=>r.count)"); echo "     native plan: ${N:-?} alarms for 7 days"
+[ "${N:-0}" -ge 50 ] && ok "the app handed a week of alarms to Android ($N)" || bad "plan too small: $N"
 for i in 1 2 3; do home; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; done; home
 C=$(alarms); [ "${C:-0}" -ge 1 ] && ok "next alarm armed in AlarmManager ($C entries)" || bad "no alarm in AlarmManager"
-S=$(settings_seen); [ -z "$S" ] && ok "no settings or permission screen opened on its own (3 opens/closes, exact alarm $(adb shell appops get $PKG SCHEDULE_EXACT_ALARM | tr -d '\r' | awk '{print $2}'))" || bad "a settings screen opened by itself: $S"
+grep -q "$PKG" $OUT/foreground.txt || bad "foreground watcher recorded nothing (check is blind)"
+S=$(settings_seen); [ -z "$S" ] && ok "no settings or permission screen opened on its own (3 opens/closes, exact alarm $(adb shell appops get $PKG SCHEDULE_EXACT_ALARM | tr -d '\r' | tail -1))" || bad "a settings screen opened by itself: $S"
 
-# a real notification while the app is in the background (focus-session style absolute alarm in 40 s)
-launch
-js "natSchedule=async()=>{};NAT.NazemAlarms.setPlan({items:[{id:2130001,at:Date.now()+40000,title:'خلصت جلسة التركيز',body:'test'}]}).then(r=>r.count)" >/dev/null
-home; sleep 55
-[ "$(ours 2130001)" -ge 1 ] && ok "alarm fired in background and showed a notification" || bad "no notification from the alarm"
+# a running focus session, seeded the way the app stores it; the app plans its end itself
+focus(){ js "localStorage.setItem('yb_focus',JSON.stringify({id:'qa$1',kind:'focus',dur:$1*1000,fmin:1,startedAt:Date.now(),pausedAt:null,pausedTotal:0,task:null,cycle:0,min:false}));location.reload();1" >/dev/null; sleep 5; }
+# a real notification while the app is in the background
+launch; focus 45; home; sleep 55
+[ "$(ours 2130001)" -ge 1 ] && ok "focus end fired in background and showed a notification" || bad "no notification for the focus end"
+adb shell cmd notification cancel_all $PKG >/dev/null 2>&1 || adb shell service call notification 1 >/dev/null 2>&1
 
 # app on screen at alarm time: no system notification (the app rings by itself), so no double sound
-launch; js "natSchedule=async()=>{};NAT.NazemAlarms.setPlan({items:[{id:2130009,at:Date.now()+15000,title:'x',body:'fg'}]}).then(r=>r.count)" >/dev/null
-sleep 25; [ "$(ours 2130009)" -eq 0 ] && ok "no system notification while the app is on screen" || bad "notification shown while app on screen (double sound)"
+launch; js "localStorage.removeItem('yb_focus');1" >/dev/null; focus 20; sleep 25
+[ "$(ours 2130001)" -eq 0 ] && ok "no system notification while the app is on screen (no double sound)" || bad "notification shown while app on screen (double sound)"
+js "localStorage.removeItem('yb_focus');location.reload();1" >/dev/null; sleep 5; home
 
 # missed alarms after a clock jump are dropped, not shown in a burst
-launch
-js "natSchedule=async()=>{};NAT.NazemAlarms.setPlan({items:[1,2,3,4,5].map(k=>({id:2140000+k,at:Date.now()+60000+k*1000,title:'old '+k,body:''})).concat([{id:2140099,at:Date.now()+3*3600e3,title:'later',body:''}])}).then(r=>r.count)" >/dev/null
-home
+blockn(){ adb shell dumpsys notification --noredact | grep -E "NotificationRecord.*pkg=$PKG" | grep -cE "id=20[0-9]{5} " | tr -d '\r'; }
 if adb root >/dev/null 2>&1; then sleep 3; adb wait-for-device; kill $LOGPID 2>/dev/null; startlog; sleep 2; R0=$(runs)
   adb shell settings put global auto_time 0
   NOW=$(adb shell date +%s | tr -d '\r'); NEW=$((NOW+7200)); SET=$(date -u -d @$NEW +%m%d%H%M%Y.%S)
-  adb shell date -u $SET >/dev/null 2>&1; sleep 8
-  OLD=0; for k in 1 2 3 4 5; do OLD=$((OLD+$(ours $((2140000+k))))); done
-  [ "$OLD" -eq 0 ] && ok "clock moved 2 h forward: 5 missed alarms dropped, none shown" || bad "$OLD old alarms shown after clock jump"
-  [ "$(runs)" -gt "$R0" ] && ok "plan re-armed after the clock change (TIME_SET)" || info "no TIME_SET run line in logcat"
+  B0=$(blockn); adb shell date -u $SET >/dev/null 2>&1; sleep 8; B1=$(blockn)
+  D=$(cat $OUT/logcat*.txt | grep -E "NazemAlarms.*run post=true" | tail -1); echo "     $D"
+  [ "$B1" -eq "$B0" ] && ok "clock moved 2 h forward: the block alarms in between were dropped, none shown" || bad "$((B1-B0)) old alarms shown after clock jump"
+  [ "$(runs)" -gt "$R0" ] && ok "plan re-armed after the clock change (TIME_SET)" || bad "no re-arm after TIME_SET"
   adb shell date -u $(date -u -d @$((NOW+15)) +%m%d%H%M%Y.%S) >/dev/null 2>&1; adb shell settings put global auto_time 1
 else info "adb root not available: clock-jump check skipped"; fi
 
@@ -68,21 +71,20 @@ adb shell cmd time_zone_detector suggest_manual_time_zone --zone_id Asia/Dubai >
 sleep 5; echo "     time zone now $(adb shell getprop persist.sys.timezone | tr -d '\r')"
 AFTER=$(runs)
 [ "$AFTER" -gt "$BEFORE" ] && ok "time-zone change re-armed the plan" || info "time-zone change not seen (could not change zone on this image?)"
-adb shell cmd time_zone_detector suggest_manual_time_zone --zone_id Africa/Cairo >/dev/null 2>&1
+adb shell cmd time_zone_detector suggest_manual_time_zone --zone_id Africa/Cairo >/dev/null 2>&1; sleep 3
 
 # reboot: the alarm comes back without opening the app
-launch
-js "natSchedule=async()=>{};NAT.NazemAlarms.setPlan({items:[{id:2130002,at:Date.now()+150000,title:'خلصت جلسة الابتعاد',body:'after reboot'}]}).then(r=>r.count)" >/dev/null
-home; kill $LOGPID 2>/dev/null
+launch; focus 150; home; kill $LOGPID 2>/dev/null
 adb reboot; adb wait-for-device
 for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
 sleep 20; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null
 startlog
 C=$(alarms); [ "${C:-0}" -ge 1 ] && ok "after reboot the alarm is armed again, app not opened" || bad "no alarm after reboot"
-for i in $(seq 1 20); do [ "$(ours 2130002)" -ge 1 ] && break; sleep 10; done
-[ "$(ours 2130002)" -ge 1 ] && ok "alarm fired after reboot" || bad "alarm did not fire after reboot"
+for i in $(seq 1 20); do [ "$(ours 2130001)" -ge 1 ] && break; sleep 10; done
+[ "$(ours 2130001)" -ge 1 ] && ok "focus end fired after reboot without opening the app" || bad "alarm did not fire after reboot"
+adb shell pidof $PKG >/dev/null && info "app process running (started by the alarm receiver, no screen)" || true
 
 kill $LOGPID $WATCH 2>/dev/null
 if cat $OUT/logcat*.txt | grep -E "FATAL EXCEPTION|ANR in $PKG" | grep -v "^$" | head -5 | grep .; then bad "crash or ANR"; else ok "no crash or ANR"; fi
-echo "---- NazemAlarms log ----"; cat $OUT/logcat*.txt | grep "NazemAlarms" | tail -20
+echo "---- NazemAlarms log ----"; cat $OUT/logcat*.txt | grep -E "I/NazemAlarms" | tail -25
 exit $fail
