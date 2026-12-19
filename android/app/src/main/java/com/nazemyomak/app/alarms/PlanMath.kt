@@ -33,6 +33,16 @@ object PlanMath {
         }
     }
 
+    /**
+     * Alarms of the old plan that are already due but missing from the new one. The web app drops an alarm when it
+     * closes the thing itself (a focus session that ended while the app was in the background); if Android had not
+     * fired the alarm yet (inexact), dropping it would lose the notification. These are kept for one more step.
+     */
+    fun carryDue(old: List<PlanItem>, new: List<PlanItem>, now: Long, zone: ZoneId): List<PlanItem> {
+        val ids = new.map { it.id }.toHashSet()
+        return old.filter { it.id !in ids && triggerAt(it, zone) <= now + 1000 && triggerAt(it, zone) > now - GRACE_MS }
+    }
+
     data class Step(val post: List<PlanItem>, val postKeys: List<String>, val keep: List<PlanItem>, val next: Long?)
 
     /** Identifies one firing of one alarm, so the same alarm is never shown twice even if the plan is sent again. */

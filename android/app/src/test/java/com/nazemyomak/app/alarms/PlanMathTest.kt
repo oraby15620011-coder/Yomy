@@ -77,6 +77,18 @@ class PlanMathTest {
         assertEquals(1, s.post.size)
     }
 
+    @Test fun dueAlarmDroppedByTheAppIsStillShown() {
+        // focus session ended 17 s ago; Android has not fired the inexact alarm; the app sends a plan without it
+        val focus = PlanItem(2130001, ms("2026-12-20T10:00"), null, 0, "focus", "")
+        val later = wall(5, "2026-12-20", 660)
+        val now = ms("2026-12-20T10:00") + 17_000
+        val carry = PlanMath.carryDue(listOf(focus, later), listOf(later), now, cairo)
+        assertEquals(listOf(2130001), carry.map { it.id })
+        assertEquals(listOf(2130001), PlanMath.step(listOf(later) + carry, now, cairo).post.map { it.id })
+        // a future alarm the app removed (session stopped early) is not carried
+        assertTrue(PlanMath.carryDue(listOf(later), emptyList(), now, cairo).isEmpty())
+    }
+
     @Test fun emptyPlanArmsNothing() {
         assertNull(PlanMath.step(emptyList(), 0L, cairo).next)
     }

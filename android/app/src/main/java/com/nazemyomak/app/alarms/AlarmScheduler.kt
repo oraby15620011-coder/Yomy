@@ -40,7 +40,8 @@ object AlarmScheduler {
     data class Status(val count: Int, val next: Long?, val exact: Boolean)
 
     fun setPlan(ctx: Context, items: List<PlanItem>): Status = synchronized(lock) {
-        AlarmStore.save(ctx, items)
+        val carry = PlanMath.carryDue(AlarmStore.load(ctx), items, System.currentTimeMillis(), ZoneId.systemDefault())
+        AlarmStore.save(ctx, items + carry)
         // post = true: an alarm that is already due (a late inexact one the web app still sends) is shown now,
         // unless it was shown before or the app is on screen.
         run(ctx, post = true)
