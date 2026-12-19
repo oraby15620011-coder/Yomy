@@ -1560,6 +1560,11 @@ p.empty{font-size:.84rem;color:var(--muted);text-align:center;padding:22px 8px;b
   <p class="hint" style="font-size:.92rem;line-height:1.8">المنبه اشتغل خلاص. لو سمحت بالإشعارات، التطبيق يقدر يبعتلك إشعار لما الفترة تخلص حتى لو كنت فاتح تطبيق تاني. مش هنستخدمها في أي حاجة غير كده، وتقدر تقفلها من إعدادات المتصفح.</p>
   <div class="actions"><button class="btn ghost" type="button" id="permNo">مش دلوقتي</button><button class="btn" type="button" id="permYes">اسمح بالإشعارات</button></div>
 </div></dialog>
+<dialog id="exactSheet" dir="rtl"><div class="sheet">
+  <h2 tabindex="-1" autofocus>المنبه يرن في ميعاده بالظبط؟</h2>
+  <p class="hint" style="font-size:.92rem;line-height:1.8">Android بيأخّر منبهات التطبيقات لحد ١٠ دقايق عشان البطارية، إلا لو سمحت بـ «المنبهات والتذكيرات». هنفتحلك الصفحة دي: فعّل الاختيار وارجع للتطبيق.</p>
+  <div class="actions"><button class="btn ghost" type="button" id="exactNo">بعدين</button><button class="btn" type="button" id="exactYes">افتح الإعدادات</button></div>
+</div></dialog>
 
 <script>
 (function(){
@@ -1893,13 +1898,17 @@ $('#enableAlarm').onclick=async()=>{
   // Notifications are asked for only here, after a short reason, never on first open.
   let ask=false;try{ask='Notification' in window&&Notification.permission==='default'}catch(e){}
   if(CAPX&&LN){try{const p=await LN.checkPermissions();ask=p.display!=='granted'}catch(e){}natSchedule(true)}
-  if(ask)$('#permSheet').showModal();else toast('المنبه شغال. سيب التطبيق مفتوح، ولو هتقفله ضيف المنبهات للتقويم.');
+  if(ask)$('#permSheet').showModal();else if(!(CAPX&&natExact==='denied'&&natExactAsk()))toast(CAPX?'المنبه شغال، وهيرن حتى والتطبيق مقفول.':'المنبه شغال. سيب التطبيق مفتوح، ولو هتقفله ضيف المنبهات للتقويم.');
 };
 $('#permYes').onclick=async()=>{$('#permSheet').close();let r='';
   if(CAPX&&LN){r=await natAskNotif();natNotif=r;natSchedule(true);renderNatSettings();
-    if(r==='granted'){try{const x=await LN.checkExactNotificationSetting();natExact=x.exact_alarm;renderNatSettings();natSchedule(true);if(x.exact_alarm!=='granted')return toast('الإشعارات شغالة. عشان المنبه يرن في ميعاده بالظبط، اسمح بـ «المنبهات الدقيقة» من الإعدادات ← منبه الموبايل.')}catch(e){}}}
+    if(r==='granted'){try{const x=await LN.checkExactNotificationSetting();natExact=x.exact_alarm;renderNatSettings();natSchedule(true);if(x.exact_alarm!=='granted'){natExactAsk();return}}catch(e){}}}
   else{try{r=await Notification.requestPermission()}catch(e){}}
   toast(r==='granted'?'تمام، الإشعارات شغالة والمنبه شغال.':'المنبه شغال بالصوت بس. تقدر تسمح بالإشعارات بعدين من إعدادات المتصفح.')};
+// Android 12+: «Alarms & reminders» explained first; the settings screen opens only from the button.
+function natExactAsk(){if(!CAPX||!LN||natExact==='granted')return false;$('#exactSheet').showModal();return true}
+$('#exactYes').onclick=async()=>{$('#exactSheet').close();try{await LN.changeExactNotificationSetting()}catch(e){toast('افتح الإعدادات ← التطبيقات ← نظم يومك ← المنبهات والتذكيرات')}};
+$('#exactNo').onclick=()=>{$('#exactSheet').close();toast('تمام. المنبه ممكن يتأخر شوية، وتقدر تغيّر ده من الإعدادات ← المنبهات الدقيقة.')};
 $('#permNo').onclick=()=>{$('#permSheet').close();toast('المنبه شغال بالصوت بس. هنسألك تاني لو دوست «شغّل المنبه» بعد كده.')};
 // Unlock sound on the first touch, but hide the banner only after the tap ends: hiding it on touch-down moves the page under the finger and the tap lands on the wrong button.
 document.addEventListener('pointerdown',()=>{if(enabled)ensureAudio(true)},{passive:true});

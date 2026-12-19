@@ -42,14 +42,26 @@ S=$(settings_seen); [ -z "$S" ] && ok "no settings or permission screen opened o
 
 # a running focus session, seeded the way the app stores it; the app plans its end itself
 focus(){ js "localStorage.setItem('yb_focus',JSON.stringify({id:'qa$1',kind:'focus',dur:$1*1000,fmin:1,startedAt:Date.now(),pausedAt:null,pausedTotal:0,task:null,cycle:0,min:false}));location.reload();1" >/dev/null; sleep 5; }
-# a real notification while the app is in the background
-launch; focus 45; home; sleep 55
-[ "$(ours 2130001)" -ge 1 ] && ok "focus end fired in background and showed a notification" || bad "no notification for the focus end"
-adb shell cmd notification cancel_all $PKG >/dev/null 2>&1 || adb shell service call notification 1 >/dev/null 2>&1
+shown(){ cat $OUT/logcat*.txt 2>/dev/null | grep -cE "NazemAlarms.*run post=true shown=[1-9]"; }
+exactnow(){ cat $OUT/logcat*.txt 2>/dev/null | grep -E "NazemAlarms.*exact=" | tail -1 | grep -o "exact=[a-z]*"; }
+# waits for a new shown notification; prints seconds after the due time, or "none"
+waitshown(){ local before=$1 due=$2 max=$3 t0=$(date +%s); while [ $(( $(date +%s) - t0 )) -lt $max ]; do
+  [ "$(shown)" -gt "$before" ] && { echo $(( $(date +%s) - due )); return; }; sleep 3; done; echo none; }
+# a real notification while the app is in the background (focus end 45 s ahead)
+launch; S0=$(shown); DUE=$(( $(date +%s) + 50 )); focus 45; home
+EX=$(exactnow); echo "     «Alarms & reminders»: $EX"
+if [ "$EX" = "exact=true" ]; then
+  L=$(waitshown $S0 $DUE 90); [ "$L" != none ] && [ "$L" -le 20 ] && ok "focus end in background: notification on time (${L}s after due)" || bad "focus end in background: $L"
+else
+  L=$(waitshown $S0 $DUE 700); [ "$L" != none ] && ok "focus end in background without «Alarms & reminders»: notification ${L}s late (Android inexact alarm, at most 10 min)" || bad "no notification within 11 min (inexact)"
+  adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow; sleep 5; EX=$(exactnow); echo "     after allowing «Alarms & reminders»: $EX"
+  launch; S0=$(shown); DUE=$(( $(date +%s) + 50 )); focus 45; home
+  L=$(waitshown $S0 $DUE 90); [ "$L" != none ] && [ "$L" -le 20 ] && ok "after allowing «Alarms & reminders»: notification on time (${L}s after due)" || bad "exact allowed but notification late: $L"
+fi
 
 # app on screen at alarm time: no system notification (the app rings by itself), so no double sound
-launch; js "localStorage.removeItem('yb_focus');1" >/dev/null; focus 20; sleep 25
-[ "$(ours 2130001)" -eq 0 ] && ok "no system notification while the app is on screen (no double sound)" || bad "notification shown while app on screen (double sound)"
+launch; S0=$(shown); focus 20; sleep 30
+[ "$(shown)" -eq "$S0" ] && ok "no system notification while the app is on screen (no double sound)" || bad "notification shown while app on screen (double sound)"
 js "localStorage.removeItem('yb_focus');location.reload();1" >/dev/null; sleep 5; home
 
 # missed alarms after a clock jump are dropped, not shown in a burst
@@ -74,14 +86,14 @@ AFTER=$(runs)
 adb shell cmd time_zone_detector suggest_manual_time_zone --zone_id Africa/Cairo >/dev/null 2>&1; sleep 3
 
 # reboot: the alarm comes back without opening the app
-launch; focus 150; home; kill $LOGPID 2>/dev/null
+launch; S0=$(shown); focus 150; home; kill $LOGPID 2>/dev/null
 adb reboot; adb wait-for-device
 for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
 sleep 20; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null
 startlog
 C=$(alarms); [ "${C:-0}" -ge 1 ] && ok "after reboot the alarm is armed again, app not opened" || bad "no alarm after reboot"
-for i in $(seq 1 20); do [ "$(ours 2130001)" -ge 1 ] && break; sleep 10; done
-[ "$(ours 2130001)" -ge 1 ] && ok "focus end fired after reboot without opening the app" || bad "alarm did not fire after reboot"
+for i in $(seq 1 40); do [ "$(shown)" -gt "$S0" ] && break; sleep 5; done
+[ "$(shown)" -gt "$S0" ] && ok "focus end fired after reboot without opening the app" || bad "alarm did not fire after reboot"
 adb shell pidof $PKG >/dev/null && info "app process running (started by the alarm receiver, no screen)" || true
 
 kill $LOGPID $WATCH 2>/dev/null
