@@ -60,8 +60,10 @@ else
 fi
 
 # app on screen at alarm time: no system notification (the app rings by itself), so no double sound
-launch; S0=$(shown); focus 20; sleep 30
-[ "$(shown)" -eq "$S0" ] && ok "no system notification while the app is on screen (no double sound)" || bad "notification shown while app on screen (double sound)"
+quiet(){ cat $OUT/logcat*.txt 2>/dev/null | grep -cE "NazemAlarms.*run post=true shown=0 quiet=[1-9]"; }
+launch; S0=$(shown); Q0=$(quiet); focus 20; sleep 30
+[ "$(quiet)" -gt "$Q0" ] && echo "     the alarm fired and was kept quiet (app on screen)"
+[ "$(shown)" -eq "$S0" ] && [ "$(quiet)" -gt "$Q0" ] && ok "no system notification while the app is on screen (no double sound)" || bad "notification shown while app on screen (double sound)"
 js "localStorage.removeItem('yb_focus');location.reload();1" >/dev/null; sleep 5; home
 
 # missed alarms after a clock jump are dropped, not shown in a burst

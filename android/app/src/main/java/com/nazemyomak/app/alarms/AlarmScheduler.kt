@@ -57,10 +57,11 @@ object AlarmScheduler {
         val app = ctx.applicationContext
         val items = AlarmStore.load(app)
         val step = PlanMath.step(items, System.currentTimeMillis(), ZoneId.systemDefault())
-        if (post) for (i in step.post) show(app, i)
+        val shown = if (post) step.post.count { show(app, it) } else 0
+        val quiet = if (post) step.post.size - shown else 0
         if (step.keep.size != items.size) AlarmStore.save(app, step.keep)
         arm(app, step.next)
-        Log.i(TAG, "run post=$post shown=${if (post) step.post.size else 0} dropped=${items.size - step.keep.size - (if (post) step.post.size else 0)} planned=${step.keep.size} next=${step.next} exact=${canExact(app)}")
+        Log.i(TAG, "run post=$post shown=$shown quiet=$quiet dropped=${items.size - step.keep.size - (if (post) step.post.size else 0)} planned=${step.keep.size} next=${step.next} exact=${canExact(app)}")
         Status(step.keep.size, step.next, canExact(app))
     }
 
@@ -103,10 +104,11 @@ object AlarmScheduler {
         nm.createNotificationChannel(ch)
     }
 
-    private fun show(ctx: Context, item: PlanItem) {
-        if (appVisible) return
+    /** Returns true when a notification was posted (not while the app is on screen, not without permission). */
+    private fun show(ctx: Context, item: PlanItem): Boolean {
+        if (appVisible) return false
         val nmc = NotificationManagerCompat.from(ctx)
-        if (!nmc.areNotificationsEnabled()) return
+        if (!nmc.areNotificationsEnabled()) return false
         ensureChannel(ctx)
         val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val contentPi = PendingIntent.getActivity(ctx, 7800, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -121,10 +123,12 @@ object AlarmScheduler {
             .setAutoCancel(true)
             .setContentIntent(contentPi)
             .build()
-        try {
+        return try {
             nmc.notify(item.id, n)
+            true
         } catch (e: SecurityException) {
             Log.w(TAG, "notification permission missing")
+            false
         }
     }
 }
