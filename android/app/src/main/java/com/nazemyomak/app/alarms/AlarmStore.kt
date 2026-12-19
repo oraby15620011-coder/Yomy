@@ -31,6 +31,24 @@ object AlarmStore {
         if (!tmp.renameTo(f)) { f.writeText(arr.toString()); tmp.delete() }
     }
 
+    private const val FIRED = "nazem-alarm-fired.json"
+
+    /** Alarms already shown in the last hours: key -> time it was handled. */
+    fun loadFired(ctx: Context): MutableMap<String, Long> = try {
+        val f = File(ctx.noBackupFilesDir, FIRED)
+        val out = HashMap<String, Long>()
+        if (f.exists()) { val o = JSONObject(f.readText()); for (k in o.keys()) out[k] = o.optLong(k) }
+        out
+    } catch (e: Exception) {
+        HashMap()
+    }
+
+    fun saveFired(ctx: Context, fired: Map<String, Long>) {
+        val o = JSONObject()
+        for ((k, v) in fired) o.put(k, v)
+        File(ctx.noBackupFilesDir, FIRED).writeText(o.toString())
+    }
+
     fun parse(arr: JSONArray): List<PlanItem> {
         val out = ArrayList<PlanItem>(arr.length())
         for (k in 0 until arr.length()) {

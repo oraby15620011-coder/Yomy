@@ -3355,7 +3355,9 @@ const NAT_DAYS=7,NAT_A=2000000;
 const isoDay=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function natPlan(){
   const out=[],now=Date.now(),bs=blocks(),hz=now+NAT_DAYS*864e5;
-  const wall=(id,base,m,title,body)=>{const at=minToDate(m,base+43200000).getTime();if(at>now+5000&&at<hz)out.push({id,at,day:isoDay(base+43200000),min:m,title,body})};
+  // alarms stay in the plan for 6 minutes after their time: a late (inexact) Android alarm still finds them, and the
+  // native side remembers what it already showed, so nothing rings twice
+  const LATE=36e4,wall=(id,base,m,title,body)=>{const at=minToDate(m,base+43200000).getTime();if(at>now-LATE&&at<hz)out.push({id,at,day:isoDay(base+43200000),min:m,title,body})};
   if(enabled){
   const inAct=(d0,m)=>A.some(a=>actOnDay(a,d0)&&(a.from<a.to?m>a.from&&m<=a.to:m>a.from||m<=a.to));
   for(let k=0;k<NAT_DAYS;k++){const base=midnight(midnight(now)+k*864e5+43200000),d0=base;
@@ -3369,8 +3371,8 @@ function natPlan(){
   // if the app is not opened for 6 days, say that the alarms stop after the 7th
   if(out.length)wall(NAT_A+130003,midnight(midnight(now)+6*864e5+43200000),9*60,'افتح «نظم يومك»','المنبهات متجدولة لحد بكرة بس. افتح التطبيق مرة عشان تكمّل.');
   }
-  if(FS&&!FS.pausedAt){const e=FS.startedAt+FS.pausedTotal+FS.dur;if(e>now)out.push({id:NAT_A+130001,at:e,title:FS.kind==='focus'?'خلصت جلسة التركيز':'الاستراحة خلصت',body:FS.kind==='focus'?'افتح التطبيق عشان تسجّل الجلسة.':'يلا نرجع نركّز.'})}
-  if(typeof SH!=='undefined'&&SH){const e=SH.startedAt+SH.dur;if(e>now)out.push({id:NAT_A+130002,at:e,title:'خلصت جلسة الابتعاد','body':'برافو! كمّلت الجلسة للآخر.'})}
+  if(FS&&!FS.pausedAt){const e=FS.startedAt+FS.pausedTotal+FS.dur;if(e>now-LATE)out.push({id:NAT_A+130001,at:e,title:FS.kind==='focus'?'خلصت جلسة التركيز':'الاستراحة خلصت',body:FS.kind==='focus'?'افتح التطبيق عشان تسجّل الجلسة.':'يلا نرجع نركّز.'})}
+  if(typeof SH!=='undefined'&&SH){const e=SH.startedAt+SH.dur;if(e>now-LATE)out.push({id:NAT_A+130002,at:e,title:'خلصت جلسة الابتعاد','body':'برافو! كمّلت الجلسة للآخر.'})}
   return out.sort((x,y)=>x.at-y.at).slice(0,3000);
 }
 let natLnClean=false;

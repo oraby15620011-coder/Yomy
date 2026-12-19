@@ -61,6 +61,22 @@ class PlanMathTest {
         assertEquals(1, PlanMath.step(items, ms("2026-12-20T10:00"), cairo).keep.size)
     }
 
+    @Test fun lateAlarmSentAgainIsShownOnceOnly() {
+        // inexact alarm fires 3 min late; the web app already re-sent the plan with the item still in it
+        val i = wall(7, "2026-12-20", 600)
+        val now = ms("2026-12-20T10:03")
+        val first = PlanMath.step(listOf(i), now, cairo)
+        assertEquals(listOf(7), first.post.map { it.id })
+        val again = PlanMath.step(listOf(i), now + 20_000, cairo, first.postKeys.toSet())
+        assertTrue(again.post.isEmpty())
+    }
+
+    @Test fun sameIdNextDayIsANewFiring() {
+        val today = PlanMath.key(wall(1, "2026-12-20", 600), ms("2026-12-20T10:00"))
+        val s = PlanMath.step(listOf(wall(1, "2026-12-21", 600)), ms("2026-12-21T10:00"), cairo, setOf(today))
+        assertEquals(1, s.post.size)
+    }
+
     @Test fun emptyPlanArmsNothing() {
         assertNull(PlanMath.step(emptyList(), 0L, cairo).next)
     }

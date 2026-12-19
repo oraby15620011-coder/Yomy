@@ -33,14 +33,18 @@ object PlanMath {
         }
     }
 
-    data class Step(val post: List<PlanItem>, val keep: List<PlanItem>, val next: Long?)
+    data class Step(val post: List<PlanItem>, val postKeys: List<String>, val keep: List<PlanItem>, val next: Long?)
+
+    /** Identifies one firing of one alarm, so the same alarm is never shown twice even if the plan is sent again. */
+    fun key(item: PlanItem, t: Long) = "${item.id}@$t"
 
     /**
-     * What to do at [now]: which alarms to show, which stay planned, and when to wake up next.
-     * Shown and missed alarms leave the plan, so nothing is shown twice and a reboot after hours off
-     * never floods the shade with old alarms.
+     * What to do at [now]: which alarms to show, which stay planned, and when to wake up next. [fired] holds the
+     * alarms already shown (or kept quiet because the app was on screen). The web app keeps sending an alarm for a few
+     * minutes after its time, so a late (inexact) alarm still finds it; [fired] stops it from being shown twice.
+     * Alarms more than [GRACE_MS] late are dropped, so a reboot after hours off never floods the shade.
      */
-    fun step(items: List<PlanItem>, now: Long, zone: ZoneId): Step {
+    fun step(items: List<PlanItem>, now: Long, zone: ZoneId, fired: Set<String> = emptySet()): Step {
         val due = ArrayList<Pair<PlanItem, Long>>()
         val keep = ArrayList<PlanItem>()
         var next: Long? = null
@@ -49,14 +53,14 @@ object PlanMath {
             if (!seen.add(item.id)) continue
             val t = triggerAt(item, zone)
             if (t <= now + 1000) {
-                if (t > now - GRACE_MS) due.add(item to t)
+                if (t > now - GRACE_MS && key(item, t) !in fired) due.add(item to t)
             } else {
                 keep.add(item)
                 if (next == null || t < next) next = t
             }
         }
         val fresh = due.filter { it.second > now - BATCH_MS }
-        val post = if (fresh.isNotEmpty()) fresh else listOfNotNull(due.maxByOrNull { it.second })
-        return Step(post.sortedBy { it.second }.map { it.first }, keep, next)
+        val post = (if (fresh.isNotEmpty()) fresh else listOfNotNull(due.maxByOrNull { it.second })).sortedBy { it.second }
+        return Step(post.map { it.first }, post.map { key(it.first, it.second) }, keep, next)
     }
 }

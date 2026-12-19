@@ -53,7 +53,10 @@ EX=$(exactnow); echo "     «Alarms & reminders»: $EX"
 if [ "$EX" = "exact=true" ]; then
   L=$(waitshown $S0 $DUE 90); [ "$L" != none ] && [ "$L" -le 20 ] && ok "focus end in background: notification on time (${L}s after due)" || bad "focus end in background: $L"
 else
-  L=$(waitshown $S0 $DUE 700); [ "$L" != none ] && ok "focus end in background without «Alarms & reminders»: notification ${L}s late (Android inexact alarm, at most 10 min)" || bad "no notification within 11 min (inexact)"
+  L=$(waitshown $S0 $DUE 700)
+  echo "     ---- AlarmManager entry while waiting ----"; adb shell dumpsys alarm | grep -B1 -A6 "ALARM_FIRE" | head -24 | sed 's/^/     /'
+  cat $OUT/logcat*.txt | grep -E "I/NazemAlarms" | tail -8 | sed 's/^/     /'
+  [ "$L" != none ] && ok "focus end in background without «Alarms & reminders»: notification ${L}s late (Android inexact alarm, at most 10 min)" || bad "no notification within 11 min (inexact)"
   adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow; sleep 5; EX=$(exactnow); echo "     after allowing «Alarms & reminders»: $EX"
   launch; S0=$(shown); DUE=$(( $(date +%s) + 50 )); focus 45; home
   L=$(waitshown $S0 $DUE 90); [ "$L" != none ] && [ "$L" -le 20 ] && ok "after allowing «Alarms & reminders»: notification on time (${L}s after due)" || bad "exact allowed but notification late: $L"
@@ -73,7 +76,8 @@ if adb root >/dev/null 2>&1; then sleep 3; adb wait-for-device; kill $LOGPID 2>/
   NOW=$(adb shell date +%s | tr -d '\r'); NEW=$((NOW+7200)); SET=$(date -u -d @$NEW +%m%d%H%M%Y.%S)
   B0=$(blockn); adb shell date -u $SET >/dev/null 2>&1; sleep 8; B1=$(blockn)
   D=$(cat $OUT/logcat*.txt | grep -E "NazemAlarms.*run post=true" | tail -1); echo "     $D"
-  [ "$B1" -eq "$B0" ] && ok "clock moved 2 h forward: the block alarms in between were dropped, none shown" || bad "$((B1-B0)) old alarms shown after clock jump"
+  # at most one alarm is shown: the newest one if it is less than 5 minutes late; the rest are dropped
+  [ $((B1-B0)) -le 1 ] && ok "clock moved 2 h forward: missed alarms dropped ($((B1-B0)) shown, at most the newest under 5 min late)" || bad "$((B1-B0)) old alarms shown after clock jump"
   [ "$(runs)" -gt "$R0" ] && ok "plan re-armed after the clock change (TIME_SET)" || bad "no re-arm after TIME_SET"
   adb shell date -u $(date -u -d @$((NOW+15)) +%m%d%H%M%Y.%S) >/dev/null 2>&1; adb shell settings put global auto_time 1
 else info "adb root not available: clock-jump check skipped"; fi

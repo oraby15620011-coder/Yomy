@@ -41,7 +41,9 @@ object AlarmScheduler {
 
     fun setPlan(ctx: Context, items: List<PlanItem>): Status = synchronized(lock) {
         AlarmStore.save(ctx, items)
-        run(ctx, post = false)
+        // post = true: an alarm that is already due (a late inexact one the web app still sends) is shown now,
+        // unless it was shown before or the app is on screen.
+        run(ctx, post = true)
     }
 
     fun status(ctx: Context): Status = synchronized(lock) {
@@ -56,9 +58,16 @@ object AlarmScheduler {
     fun run(ctx: Context, post: Boolean = true): Status = synchronized(lock) {
         val app = ctx.applicationContext
         val items = AlarmStore.load(app)
-        val step = PlanMath.step(items, System.currentTimeMillis(), ZoneId.systemDefault())
+        val now = System.currentTimeMillis()
+        val fired = AlarmStore.loadFired(app)
+        val step = PlanMath.step(items, now, ZoneId.systemDefault(), fired.keys)
         val shown = if (post) step.post.count { show(app, it) } else 0
         val quiet = if (post) step.post.size - shown else 0
+        if (post && step.postKeys.isNotEmpty()) {
+            for (k in step.postKeys) fired[k] = now
+            fired.entries.removeAll { now - it.value > 6 * 3600_000L || it.value > now + 3600_000L }
+            AlarmStore.saveFired(app, fired)
+        }
         if (step.keep.size != items.size) AlarmStore.save(app, step.keep)
         arm(app, step.next)
         Log.i(TAG, "run post=$post shown=$shown quiet=$quiet dropped=${items.size - step.keep.size - (if (post) step.post.size else 0)} planned=${step.keep.size} next=${step.next} exact=${canExact(app)}")
