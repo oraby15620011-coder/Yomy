@@ -22,4 +22,5 @@
 
 # NazemWellbeing plugin: methods are called by name from JavaScript.
 -keep class com.nazemyomak.app.wellbeing.** { *; }
+-keep class com.nazemyomak.app.alarms.** { *; }
 -keep @com.getcapacitor.annotation.CapacitorPlugin public class * { @com.getcapacitor.PluginMethod public <methods>; }

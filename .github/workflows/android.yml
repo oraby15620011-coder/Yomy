@@ -10,6 +10,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +37,7 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: Unit tests (usage counting)
+      - name: Unit tests (usage counting, alarm plan)
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest
 
@@ -44,10 +46,22 @@ jobs:
         run: ./gradlew --no-daemon lintDebug
         continue-on-error: true
 
+      # Test APKs for a real phone: the build itself, and an "update" copy with a higher versionCode signed by the
+      # same key, to install over it and check that nothing is lost. Debug builds: not for Google Play.
+      - name: Test APKs for a real phone
+        working-directory: android
+        run: |
+          mkdir -p ../beta
+          cp app/build/outputs/apk/debug/app-debug.apk ../beta/nazem-yomak-test.apk
+          ./gradlew --no-daemon assembleDebug -PnazemVersionCode=3 -PnazemVersionName=1.0.0-beta2-update
+          cp app/build/outputs/apk/debug/app-debug.apk ../beta/nazem-yomak-test-update.apk
+          ./gradlew --no-daemon assembleDebug
+          (cd ../beta && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
       - uses: actions/upload-artifact@v4
         with:
           name: nazem-yomak-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: beta/
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -79,6 +93,17 @@ jobs:
         with:
           name: nazem-yomak-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
+
+      # A "beta" pre-release page on GitHub with the two test APKs, so they can be downloaded straight to a phone.
+      - name: Publish test APKs to the beta pre-release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/android-capacitor'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete beta --cleanup-tag -y 2>/dev/null || true
+          gh release create beta beta/nazem-yomak-test.apk beta/nazem-yomak-test-update.apk beta/SHA256SUMS.txt \
+            --prerelease --target "$GITHUB_SHA" --title "نسخة تجريبية (للاختبار فقط)" \
+            --notes "نسخة debug للتجربة على موبايل حقيقي، مش للنشر على Google Play. ثبّت nazem-yomak-test.apk الأول، وبعد ما تجربه ثبّت nazem-yomak-test-update.apk فوقه عشان تتأكد إن بياناتك ما اتمسحتش. commit: $GITHUB_SHA"
 
   # Real release build (minified, signed) installed and launched on an Android emulator.
   # When the signing secrets are missing, a throwaway key made in this job signs it (test only, never uploaded).
@@ -137,3 +162,52 @@ jobs:
         with:
           name: release-smoke-test
           path: smoke/
+
+  # Alarms and permissions on Android 12, 13, 14, 15 and 16 emulators: no settings screen opening by itself,
+  # a real notification from the background, no double sound with the app open, missed alarms dropped after a
+  # clock jump, time-zone change and reboot re-arming. Debug build with WebView debugging, for this test only.
+  # An emulator is not a phone: manufacturer battery managers (Samsung, Xiaomi, Oppo) still need a real device.
+  device-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 33, 34, 35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run sync
+      - name: Debug APK with WebView debugging (test build only)
+        run: |
+          node -e "const f='android/app/src/main/assets/capacitor.config.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.android.webContentsDebuggingEnabled=true;fs.writeFileSync(f,JSON.stringify(c))"
+          cd android && ./gradlew --no-daemon assembleDebug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Alarm tests on emulator (API ${{ matrix.api }})
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 4096
+          script: bash .github/scripts/device-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-test-api${{ matrix.api }}
+          path: device-test-api*/
+          if-no-files-found: ignore

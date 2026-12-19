@@ -10,6 +10,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
+import com.nazemyomak.app.alarms.NazemAlarmsPlugin;
 import com.nazemyomak.app.wellbeing.NazemWellbeingPlugin;
 
 public class MainActivity extends BridgeActivity {
@@ -26,6 +27,7 @@ public class MainActivity extends BridgeActivity {
 
         // App-local plugins have to be registered before the bridge starts.
         registerPlugin(NazemWellbeingPlugin.class);
+        registerPlugin(NazemAlarmsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 

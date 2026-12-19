@@ -1575,7 +1575,7 @@ const LS={get(k,d){let v;try{v=localStorage.getItem('yb_'+k)}catch(e){return d}i
 var onbReady=false,wellReady=false,premReady=false,SY_ON=false;
 // Android app (Capacitor): CAPX is the Capacitor runtime only when running inside the Android app; null in browsers and the PWA.
 const CAPX=(()=>{try{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='android'&&c.registerPlugin?c:null}catch(e){return null}})();
-const NAT={};if(CAPX)for(const n of ['NazemWellbeing','LocalNotifications','App','Filesystem','Share']){try{NAT[n]=CAPX.registerPlugin(n)}catch(e){}}
+const NAT={};if(CAPX)for(const n of ['NazemWellbeing','NazemAlarms','LocalNotifications','App','Filesystem','Share']){try{NAT[n]=CAPX.registerPlugin(n)}catch(e){}}
 const FIRST_RUN=(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('yb_'))return false}return true}catch(e){return false}})();
 if(FIRST_RUN)LS.set('onb',{v:1,pending:true});
 const SCHEMA=1; if(LS.get('schema',0)<SCHEMA)LS.set('schema',SCHEMA);
@@ -1896,7 +1896,7 @@ $('#enableAlarm').onclick=async()=>{
   if(ask)$('#permSheet').showModal();else toast('المنبه شغال. سيب التطبيق مفتوح، ولو هتقفله ضيف المنبهات للتقويم.');
 };
 $('#permYes').onclick=async()=>{$('#permSheet').close();let r='';
-  if(CAPX&&LN){try{r=(await LN.requestPermissions()).display}catch(e){}natNotif=r;natSchedule(true);renderNatSettings();
+  if(CAPX&&LN){r=await natAskNotif();natNotif=r;natSchedule(true);renderNatSettings();
     if(r==='granted'){try{const x=await LN.checkExactNotificationSetting();natExact=x.exact_alarm;renderNatSettings();natSchedule(true);if(x.exact_alarm!=='granted')return toast('الإشعارات شغالة. عشان المنبه يرن في ميعاده بالظبط، اسمح بـ «المنبهات الدقيقة» من الإعدادات ← منبه الموبايل.')}catch(e){}}}
   else{try{r=await Notification.requestPermission()}catch(e){}}
   toast(r==='granted'?'تمام، الإشعارات شغالة والمنبه شغال.':'المنبه شغال بالصوت بس. تقدر تسمح بالإشعارات بعدين من إعدادات المتصفح.')};
@@ -3336,43 +3336,55 @@ if(SH){if(SH.startedAt+SH.dur<=Date.now())endShield(true);else{SH.peeks=(SH.peek
 wellCheck();
 // ---- Android app (Capacitor). Everything below does nothing in the browser or the PWA (CAPX is null there).
 // Native work lives in the NazemWellbeing plugin (Kotlin) and the official Capacitor plugins; this only calls them.
-const NW=NAT.NazemWellbeing,LN=NAT.LocalNotifications,APP=NAT.App;
-let natAcc={supported:false,granted:false,checked:false},natLast=0,natSkip=false,natSig='',natExact=null,natBatt=null,natNotif=null;
+const NW=NAT.NazemWellbeing,NA=NAT.NazemAlarms,LN=NAT.LocalNotifications,APP=NAT.App;
+let natAcc={supported:false,granted:false,checked:false},natLast=0,natSkip=false,natSig='',natExact=null,natBatt=null,natNotif=null,natNext=0;
 const NAT_ID=1000000; // every notification this app schedules has an id at or above this
-// Alarms while the app is closed: the next 36 hours of block ends (and the 5-minute warning), activity ends,
-// and the end of a running focus or shield session, handed to Android's alarm system.
+// Alarms while the app is closed: the next 7 days of block ends (and the 5-minute warning), activity ends,
+// and the end of a running focus or shield session, handed to the app's own alarm clock (NazemAlarms, Kotlin).
+// Block and activity alarms go as wall-clock day + minute so a time-zone change moves them with the phone's clock.
+const NAT_DAYS=7,NAT_A=2000000;
+const isoDay=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function natPlan(){
-  const out=[],now=Date.now(),bs=blocks();
+  const out=[],now=Date.now(),bs=blocks(),hz=now+NAT_DAYS*864e5;
+  const wall=(id,base,m,title,body)=>{const at=minToDate(m,base+43200000).getTime();if(at>now+5000&&at<hz)out.push({id,at,day:isoDay(base+43200000),min:m,title,body})};
   if(enabled){
   const inAct=(d0,m)=>A.some(a=>actOnDay(a,d0)&&(a.from<a.to?m>a.from&&m<=a.to:m>a.from||m<=a.to));
-  for(let k=0;k<2;k++){const base=midnight(now)+k*864e5,d0=base;
-    bs.forEach((b,i)=>{const nxt=bs[i+1],nt=nxt?(T[nxt.s]||[]):[],end=minToDate(b.e,base+43200000).getTime();
+  for(let k=0;k<NAT_DAYS;k++){const base=midnight(midnight(now)+k*864e5+43200000),d0=base;
+    bs.forEach((b,i)=>{const nxt=bs[i+1],nt=nxt?(T[nxt.s]||[]):[];
       if(!inAct(d0,b.e)){
-        if(end>now+5000)out.push({id:NAT_ID+k*10000+b.e,at:end,title:'الفترة خلصت',body:(nxt?`دلوقتي ابدأ فترة ${tLabel(nxt.s)} ← ${tLabel(nxt.e)}`:'كده جدول النهارده خلص، برافو عليك')+(nt.length?'\n'+nt.map(x=>'• '+x.t).join('\n'):'')});
-        if(S.pre&&end-300000>now+5000&&b.e-b.s>5)out.push({id:NAT_ID+5000+k*10000+b.e,at:end-300000,title:'فاضل ٥ دقايق',body:`الفترة دي هتخلص الساعة ${tLabel(b.e)}. لمّ اللي في إيدك.`})}});
-    for(const a of A){if(!actOnDay(a,d0))continue;const e=minToDate(a.to,base+43200000).getTime()+(a.to<=a.from?864e5:0);
-      if(e>now+5000&&e<now+36*3600e3)out.push({id:NAT_ID+20000+k*2000+(A.indexOf(a)%2000),at:e,title:'خلص وقت '+ACT[a.type].n,body:'برافو عليك! رجعنا لجدولك.'})}}
+        wall(NAT_A+k*10000+b.e,base,b.e,'الفترة خلصت',(nxt?`دلوقتي ابدأ فترة ${tLabel(nxt.s)} ← ${tLabel(nxt.e)}`:'كده جدول النهارده خلص، برافو عليك')+(nt.length?'\n'+nt.map(x=>'• '+x.t).join('\n'):''));
+        if(S.pre&&b.e-b.s>5)wall(NAT_A+5000+k*10000+b.e,base,b.e-5,'فاضل ٥ دقايق',`الفترة دي هتخلص الساعة ${tLabel(b.e)}. لمّ اللي في إيدك.`)}});
+    A.forEach((a,ai)=>{if(actOnDay(a,d0))wall(NAT_A+100000+k*2000+(ai%2000),base,a.to+(a.to<=a.from?1440:0),'خلص وقت '+ACT[a.type].n,'برافو عليك! رجعنا لجدولك.')})}
   // an activity that started yesterday and ends this morning (sleep 11 pm → 7 am)
-  {const base=midnight(now)-864e5;for(const a of A){if(a.to>a.from||!actOnDay(a,base))continue;const e=minToDate(a.to,base+43200000).getTime()+864e5;
-    if(e>now+5000)out.push({id:NAT_ID+18000+(A.indexOf(a)%2000),at:e,title:'خلص وقت '+ACT[a.type].n,body:'برافو عليك! رجعنا لجدولك.'})}}
+  {const base=midnight(midnight(now)-43200000);A.forEach((a,ai)=>{if(a.to<=a.from&&actOnDay(a,base))wall(NAT_A+120000+(ai%2000),base,a.to+1440,'خلص وقت '+ACT[a.type].n,'برافو عليك! رجعنا لجدولك.')})}
+  // if the app is not opened for 6 days, say that the alarms stop after the 7th
+  if(out.length)wall(NAT_A+130003,midnight(midnight(now)+6*864e5+43200000),9*60,'افتح «نظم يومك»','المنبهات متجدولة لحد بكرة بس. افتح التطبيق مرة عشان تكمّل.');
   }
-  if(FS&&!FS.pausedAt){const e=FS.startedAt+FS.pausedTotal+FS.dur;if(e>now)out.push({id:NAT_ID+90001,at:e,title:FS.kind==='focus'?'خلصت جلسة التركيز':'الاستراحة خلصت',body:FS.kind==='focus'?'افتح التطبيق عشان تسجّل الجلسة.':'يلا نرجع نركّز.'})}
-  if(typeof SH!=='undefined'&&SH){const e=SH.startedAt+SH.dur;if(e>now)out.push({id:NAT_ID+90002,at:e,title:'خلصت جلسة الابتعاد','body':'برافو! كمّلت الجلسة للآخر.'})}
-  return out.filter(n=>n.at<now+36*3600e3).slice(0,400);
+  if(FS&&!FS.pausedAt){const e=FS.startedAt+FS.pausedTotal+FS.dur;if(e>now)out.push({id:NAT_A+130001,at:e,title:FS.kind==='focus'?'خلصت جلسة التركيز':'الاستراحة خلصت',body:FS.kind==='focus'?'افتح التطبيق عشان تسجّل الجلسة.':'يلا نرجع نركّز.'})}
+  if(typeof SH!=='undefined'&&SH){const e=SH.startedAt+SH.dur;if(e>now)out.push({id:NAT_A+130002,at:e,title:'خلصت جلسة الابتعاد','body':'برافو! كمّلت الجلسة للآخر.'})}
+  return out.sort((x,y)=>x.at-y.at).slice(0,3000);
 }
+let natLnClean=false;
 async function natSchedule(force){
-  if(!LN)return;const plan=natPlan(),sig=JSON.stringify(plan);if(!force&&sig===natSig)return;natSig=sig;
+  if(!NA&&!LN)return;const plan=natPlan(),sig=JSON.stringify(plan);if(!force&&sig===natSig)return;natSig=sig;
   try{
-    const p=await LN.getPending();const old=(p&&p.notifications||[]).map(n=>+n.id).filter(id=>id>=NAT_ID);
-    if(old.length)await LN.cancel({notifications:old.map(id=>({id}))});
-    if(!plan.length)return;
-    const perm=await LN.checkPermissions();if(!perm||perm.display!=='granted')return;
-    await LN.schedule({notifications:plan.map(n=>({id:n.id,title:n.title,body:n.body,largeBody:n.body,channelId:'nazem-alarms',smallIcon:'ic_stat_nazem',schedule:{at:new Date(n.at),allowWhileIdle:true},
-      // @capacitor/local-notifications opens the «Alarms & reminders» screen on every schedule() that wants an exact alarm
-      // while it is not allowed. Exact is asked only when the user already allowed it (the settings row has its own button).
-      isExactNotification:natExact==='granted'}))});
+    // alarms that older versions handed to @capacitor/local-notifications: cancel them once, so nothing rings twice after an update
+    if(LN&&!natLnClean){const p=await LN.getPending();const old=(p&&p.notifications||[]).map(n=>+n.id).filter(id=>id>=NAT_ID&&id<NAT_ID+95000);
+      if(old.length)await LN.cancel({notifications:old.map(id=>({id}))});natLnClean=true}
+    // The plan is saved even without notification permission: Android shows nothing until it is allowed, and
+    // allowing it later needs no new plan. Nothing here opens a settings screen or a permission dialog.
+    if(NA){const r=await NA.setPlan({items:plan});natNext=r&&r.next||0}
   }catch(e){natSig=''}
 }
+// Notification permission, asked only from a button the user pressed. When Android will not show its dialog any more
+// (declined twice, or below Android 13), the app's notification settings open instead, after a toast that says why.
+async function natAskNotif(){
+  let st=null;try{st=NA?await NA.notifState():null}catch(e){}
+  if(st&&st.enabled)return 'granted';
+  if(st&&st.blocked){toast('الإشعارات مقفولة للتطبيق ده. هتتفتح صفحتها في الإعدادات: فعّلها وارجع.');try{await NA.openNotificationSettings()}catch(e){}return 'denied'}
+  let r='';try{r=(await LN.requestPermissions()).display}catch(e){}
+  try{NA&&await NA.noteAsked()}catch(e){}
+  return r}
 async function natNotifyNow(title,body){if(!LN)return;try{const perm=await LN.checkPermissions();if(perm.display!=='granted')return;
   await LN.schedule({notifications:[{id:NAT_ID+95000+Math.floor(Math.random()*4000),title,body,largeBody:body,channelId:'nazem-alerts',smallIcon:'ic_stat_nazem',isExactNotification:false}]})}catch(e){}}
 async function natSaveFile(name,text,type){
@@ -3434,7 +3446,7 @@ if(CAPX){
   });
   $('#natExactBtn').onclick=async()=>{try{await LN.changeExactNotificationSetting()}catch(e){toast('افتح الإعدادات ← التطبيقات ← نظم يومك ← المنبهات والتذكيرات')}};
   $('#natBattBtn').onclick=async()=>{try{await NW.openBatterySettings()}catch(e){}};
-  $('#natNotifBtn').onclick=async()=>{try{const r=await LN.requestPermissions();natNotif=r.display;renderNatSettings();natSchedule(true)}catch(e){}};
+  $('#natNotifBtn').onclick=async()=>{const r=await natAskNotif();natNotif=r||natNotif;renderNatSettings();natSchedule(true)};
   $('#natUseBtn').onclick=$('#wNatGo').onclick=async()=>{try{await NW.openUsageAccessSettings()}catch(e){}};
   $('#wNatLater').onclick=()=>{natSkip=true;renderWell()};
   $('#wNatSync').onclick=()=>natSyncUsage(true);
